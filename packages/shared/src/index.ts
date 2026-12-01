@@ -175,5 +175,31 @@ export const vaultMove = vaultSelection
 /** Deletes everything picked, folders with all they hold. */
 export const vaultDelete = vaultSelection.refine(hasPicks, 'Pick at least one folder or link')
 
+/** A browser's bookmarks file (Netscape format), read as text by the front. */
+const bookmarksFileHtml = z.string().min(1).max(5 * 1024 * 1024, 'The bookmarks file can be up to 5 MB')
+
+export const vaultImportPreview = z.object({ html: bookmarksFileHtml })
+
+/** One folder of the file made a category: a new one, or joined into an existing category. */
+const vaultImportCategory = z.object({
+  /** Position of the folder in the file, as the preview numbers them. */
+  folderIndex: z.int().min(0),
+  joinCategoryId: z.uuid().nullable(),
+})
+
+export const vaultImport = z.object({
+  html: bookmarksFileHtml,
+  categories: z
+    .array(vaultImportCategory)
+    .max(1000)
+    .refine(
+      (categories) => new Set(categories.map((category) => category.folderIndex)).size === categories.length,
+      'A folder is marked twice',
+    ),
+  /** The user's day, which names the category of what was not marked: «Imported 2026-12-01». */
+  localDate: z.iso.date(),
+})
+
+export type VaultImport = z.infer<typeof vaultImport>
 export type WebCreate = z.input<typeof webCreate>
 export type WebUpdate = z.input<typeof webUpdate>

@@ -249,7 +249,7 @@ Todas las rutas van bajo `/api` y exigen sesión.
 | Diseño | Diseño visual de la plataforma. Hecho: cabecera de celdas con la pestaña activa invertida y mosaico a pantalla completa (hasta cinco tarjetas por fila según el ancho, barra de filtros en celdas, acciones View, Edit y Open), todo en Geist Mono (PR #9, 26-oct-2026). Falta: revisar el resto de páginas y definir la paleta | **Aparcada** (2-nov-2026) hasta ver cómo funciona la división entre Mosaic y Vault |
 | Collections | Una columna por colección con su portada y una página por colección, que sustituye al filtro oculto del mosaico | Hecha; renombrar y borrar validados con el Supabase real (17-nov-2026) |
 | Vault | Segundo espacio para guardar marcadores en folders anidados, con selección múltiple y buscador (ver «Vault») | **En curso**: API, tests y front hechos (17-nov-2026): rejilla dispersa de folders que se despliegan, con iconos de Phosphor (fill). Falta validarlo con datos reales y la selección múltiple para mover enlaces |
-| Vault anidado | Plan del 20-nov-2026 (parte 06 del PDF, ver «Vault anidado»). A · anidado en la API · B · vista de lista · C · tercer nivel en el tapiz · D · herramientas (seleccionar, mover, borrar) · E · importar · F · exportar | **En curso**: A, B y C hechas (24-nov-2026); D hecha (25-nov-2026); siguiente, E |
+| Vault anidado | Plan del 20-nov-2026 (parte 06 del PDF, ver «Vault anidado»). A · anidado en la API · B · vista de lista · C · tercer nivel en el tapiz · D · herramientas (seleccionar, mover, borrar) · E · importar · F · exportar | **En curso**: A, B y C hechas (24-nov-2026); D hecha (25-nov-2026); E en curso (API hecha el 1-dic-2026) |
 | 2 · Captura | Pantallazo automático al guardar en Mosaic. Planteamiento aprobado el 2-nov-2026: un servicio externo de capturas en lugar de un contenedor con Chromium (parte 05 del PDF). Las webs actuales no cambian | Sin fecha |
 | 3 · Extensión | Extensión de navegador (WXT + Vue) usando la misma API | Planificada |
 | 4 · Componentes | RF-F1: guardar componentes concretos (tabla `components` que apunta a `webs`) | Futuro |
@@ -309,9 +309,19 @@ nombre (`Design / Fonts`) se descartó.
   tiene dos llamadas: vista previa (lee el archivo y devuelve el árbol y los repetidos, sin guardar
   nada) e importar (recibe otra vez el archivo con las elecciones y lo guarda en una transacción;
   máximo ~5 MB). Los enlaces fuera de carpetas van a «Unsorted».
-  Pendiente para la fase E: qué pasa con lo no marcado (¿categoría «Imported <fecha>» o no se
-  importa?), si una categoría marcada coincide con una existente (¿se juntan?) y si se pueden marcar
-  carpetas anidadas a la vez (`Design` y `Design › Type`).
+  Decidido el 1-dic-2026: lo no marcado va a una categoría «Imported <fecha>» (la fecha la manda el
+  front, para que sea el día de la usuaria) con su árbol; solo se marca una carpeta por rama (marcar
+  `Design` trae todo su árbol y desactiva las marcas dentro). Cada carpeta marcada elige destino:
+  categoría nueva o unirse a una existente; viene propuesta la existente cuyo nombre coincide sin
+  contar mayúsculas, tildes, espacios ni signos (`Design.`, `design`, `DESIGN*_*`), y lo que la regla
+  no adivina (`Diseño` y `Design`) se elige a mano. Dentro, las carpetas con el mismo nombre (con la
+  misma regla) se juntan. Los enlaces propios de una carpeta marcada van a su «Unsorted». Repetidos:
+  la dirección ya está en el Vault o sale antes en el archivo; las direcciones que no son webs
+  (`javascript:`, `place:`) se cuentan aparte. No se crean carpetas que no traen ningún enlace nuevo,
+  así que reimportar el mismo archivo no cambia nada. Se conserva el orden del archivo, los tags de
+  Firefox (`TAGS`) y el favicon si el archivo trae su dirección (`ICON_URI`); no se visitan las páginas.
+  API: `POST /api/vault/import/preview` y `POST /api/vault/import` (`lib/bookmarks-file.ts` lee el
+  archivo por el orden de `<DL>`, `<H3>` y `<A>`, porque un analizador HTML anida mal este formato).
 - **Sangría** (fase C): pequeña y con tope de 3–4 niveles en el tapiz; más abajo, la ruta
   (`… › Serif`) o entrar en la carpeta, que pasa a ocupar el tapiz con migas para volver. Sin límite
   de niveles en los datos (decidido el 24-nov-2026).

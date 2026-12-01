@@ -7,7 +7,7 @@ import type { Transaction } from '../db/client.ts'
 // only rewrites its own position, which goes halfway between its new neighbours. When the gap runs out,
 // the positions of that list are spread out again.
 
-const SORT_POSITION_SPACING = 1024
+export const SORT_POSITION_SPACING = 1024
 /** Below this gap, halving it again would lose precision, so positions are spread out first. */
 const MIN_POSITION_GAP = 1e-6
 
