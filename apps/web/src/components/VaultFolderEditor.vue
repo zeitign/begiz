@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { api, errorMessage, responseBody } from '../lib/api'
+import { askToConfirm } from '../lib/confirm'
 import { useInvalidateVault } from '../lib/queries'
 import VaultIconPicker from './VaultIconPicker.vue'
 
@@ -53,8 +54,13 @@ async function saveFolder() {
 
 async function deleteFolder() {
   if (!props.folder.id) return
-  const contents = props.contentsLabel ? ` This also deletes the ${props.contentsLabel} inside it.` : ''
-  if (!confirm(`Delete “${props.folder.name}”?${contents} It cannot be undone.`)) return
+  const contents = props.contentsLabel ? `This also deletes the ${props.contentsLabel} inside it. ` : ''
+  const isConfirmed = await askToConfirm({
+    question: `Delete “${props.folder.name}”?`,
+    detail: `${contents}It cannot be undone.`,
+    confirmLabel: 'Delete',
+  })
+  if (!isConfirmed) return
   editError.value = ''
   try {
     await responseBody(api.vault.folders[':id'].$delete({ param: { id: props.folder.id } }))

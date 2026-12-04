@@ -117,8 +117,9 @@ export const vaultGridUpdate = z.object({
 export const vaultOrders = ['random', 'name', 'date', 'custom'] as const
 export type VaultOrder = (typeof vaultOrders)[number]
 
-/** Tiles: the grid of categories that open into frames. List: one level at a time, at any depth. */
-export const vaultViews = ['tiles', 'list'] as const
+/** Tiles: the grid of categories that open into frames. List: one level at a time, at any depth.
+ * Desk: a whole branch at once in thin rows, to pick and move many links quickly. */
+export const vaultViews = ['tiles', 'list', 'desk'] as const
 export type VaultView = (typeof vaultViews)[number]
 
 export const vaultPreferencesUpdate = z.object({

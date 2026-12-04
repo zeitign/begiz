@@ -1855,6 +1855,19 @@ fieldset {
   flex: 1;
 }
 
+/* A category's own links come right under its folders, so the board leaves them the rest of the frame. */
+.vault-folder-board.has-links-below {
+  flex: none;
+}
+
+.vault-category-links {
+  padding: 0 24px 24px;
+}
+
+.vault-category-links .vault-links {
+  padding: 4px 0 0;
+}
+
 .vault-board.shows-panel {
   grid-template-rows: 1fr;
   align-items: stretch;
@@ -1930,9 +1943,28 @@ fieldset {
   text-transform: uppercase;
 }
 
-/* The Vault has a single dropdown, Order, then the view switch and the count. */
+/* The Vault has a single dropdown, Order, then the view switch, Import and the count. */
 .vault-filter-cells {
-  grid-template-columns: 120px auto auto;
+  grid-template-columns: 120px auto auto auto;
+}
+
+.vault-filter-link {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-left: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.vault-filter-link:hover,
+.vault-filter-link:focus-visible {
+  background: var(--color-text);
+  color: var(--color-background);
+  outline: none;
 }
 
 /* Tiles | List: two cells, the chosen one inverted, like the direction buttons of Order. */
@@ -1947,7 +1979,8 @@ fieldset {
     grid-template-columns: 1fr;
   }
 
-  .vault-view-switch {
+  .vault-view-switch,
+  .vault-filter-link {
     min-height: 40px;
     border-left: none;
     border-top: 1px solid var(--color-border);
@@ -1975,7 +2008,6 @@ fieldset {
   position: relative;
   aspect-ratio: 1;
   border: 1px solid var(--color-border);
-  background: var(--color-background);
   transition:
     opacity 0.3s,
     transform 0.3s,
@@ -1985,12 +2017,67 @@ fieldset {
 /* The categories already have the shape of the frame they open into: square top-left corner, the
    others rounded. */
 .vault-page > .vault-board > .vault-tile {
+  --vault-card-inner-radius: 0 23px 23px 23px;
   border-radius: 0 24px 24px 24px;
 }
 
 .vault-tile:hover {
-  box-shadow: 4px 4px 0 var(--color-border);
   transform: translate(-2px, -2px);
+}
+
+/* The cards' hard shadow, drawn with the app's stripes like the sheets' and the filter panel's. Each card
+   is a stacking context of its own: two box-shadows draw the shadow's outline, the stripes (::after) fill
+   it, and the card's face (::before) covers the stripes where the card sits over them. Rounded cards set
+   --vault-card-inner-radius, the radius inside their 1px border. */
+.vault-tile,
+.vault-stack-card,
+.vault-new-card-box {
+  isolation: isolate;
+}
+
+.vault-tile::before,
+.vault-tile::after,
+.vault-stack-card::before,
+.vault-stack-card::after,
+.vault-new-card-box::before,
+.vault-new-card-box::after {
+  content: "";
+  position: absolute;
+  border-radius: var(--vault-card-inner-radius, 0);
+  pointer-events: none;
+}
+
+.vault-tile::before,
+.vault-stack-card::before,
+.vault-new-card-box::before {
+  z-index: -1;
+  inset: 0;
+  background: var(--color-background);
+}
+
+.vault-tile::after,
+.vault-stack-card::after,
+.vault-new-card-box::after {
+  z-index: -2;
+  inset: 9px -9px -9px 9px;
+  background: var(--color-stripe);
+  mask: url("./assets/dashed-stripes.svg");
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.vault-tile:hover,
+.vault-stack-card:hover,
+.vault-new-card-box:not(.contracted) {
+  box-shadow:
+    9px 9px 0 -1px var(--color-background),
+    9px 9px 0 0 var(--color-border);
+}
+
+.vault-tile:hover::after,
+.vault-stack-card:hover::after,
+.vault-new-card-box:not(.contracted)::after {
+  opacity: 1;
 }
 
 .hiding-tiles .vault-tile,
@@ -2018,17 +2105,17 @@ fieldset {
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
+  --vault-card-inner-radius: 0 23px 23px 23px;
   border-radius: 0 24px 24px 24px;
-  background: var(--color-background);
-  box-shadow: 4px 4px 0 var(--color-border);
   transition:
     width 0.45s cubic-bezier(0.4, 0, 0.2, 1),
     height 0.45s cubic-bezier(0.4, 0, 0.2, 1),
     box-shadow 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.vault-new-card-box.contracted {
-  box-shadow: none;
+/* At full size nothing overflows it, so its shadow can show; contracting, it clips and loses the shadow. */
+.vault-new-card-box:not(.contracted) {
+  overflow: visible;
 }
 
 /* Spacing on an 8px scale: 24 around the content, 32 between the name and the icons, 16 inside the
@@ -2508,10 +2595,16 @@ fieldset {
 }
 
 /* New folder (or link), across the whole column. */
+/* One button under another: the side column is as narrow as the name above it. */
 .vault-panel-buttons {
   display: flex;
+  flex-direction: column;
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
+}
+
+.vault-panel-buttons > .vault-panel-button + .vault-panel-button {
+  border-top: 1px solid var(--color-border);
 }
 
 .vault-panel-button {
@@ -2900,8 +2993,7 @@ img.vault-favicon {
 .vault-list-folder-name:hover,
 .vault-list-folder-name:focus-visible,
 .vault-list-link-title:hover,
-.vault-list-link-title:focus-visible,
-.vault-list-rows:not(.custom-order) .vault-list-folder:hover .vault-list-folder-name {
+.vault-list-link-title:focus-visible {
   background: var(--color-text);
   color: var(--color-background);
   box-shadow: 0 0 0 4px var(--color-text);
@@ -3118,9 +3210,14 @@ img.vault-favicon {
   opacity: 1;
 }
 
+/* Larger than the tiles' icons, like the list's chevrons and the import's arrows. */
 .vault-list-actions .vault-link-action {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
+}
+
+.vault-list-actions .vault-link-action svg {
+  stroke-width: 1.75;
 }
 
 .vault-list-link-form,
@@ -3187,13 +3284,16 @@ img.vault-favicon {
 }
 
 /* Select mode: a tap on a row picks it. The square hangs in the frame's margin, outside the grid, so
-   picking never moves a row; picked rows carry the app's stripes, bleeding a little past the text. */
+   picking never moves a row. Picked rows, those an import changed and the row under the pointer carry
+   the app's stripes, bleeding a little past the text (a row holding a form is being edited: no stripes). */
 .vault-list-row {
   position: relative;
   isolation: isolate;
 }
 
-.vault-list-row.picked::before {
+.vault-list-row.picked::before,
+.vault-list-row.imported::before,
+.vault-list-row:not(:has(form)):hover::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -3458,17 +3558,11 @@ button.vault-list-link-title {
   white-space: nowrap;
 }
 
-.vault-tray-question {
-  margin: 0;
-  padding: 14px 20px;
-}
-
 .vault-tray-actions {
   display: flex;
 }
 
-.vault-tray-actions + .vault-tray-actions,
-.vault-tray-question + .vault-tray-actions {
+.vault-tray-actions + .vault-tray-actions {
   border-top: 1px solid var(--color-border);
 }
 
@@ -3523,30 +3617,7 @@ button.vault-list-link-title {
 .vault-tree-row {
   display: flex;
   align-items: center;
-  min-height: 32px;
-}
-
-.vault-tree-toggle {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 26px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-}
-
-.vault-tree-toggle svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  transition: rotate 0.15s;
-}
-
-.vault-tree-toggle[aria-expanded="true"] svg {
-  rotate: 90deg;
+  min-height: 36px;
 }
 
 .vault-tree-target {
@@ -3574,12 +3645,13 @@ button.vault-list-link-title {
 }
 
 /* Its name unfolds it: underlined on hover, as the list's crumbs. */
-.vault-tree-target.refused:not(:disabled):hover {
+.vault-tree-target.refused:not([aria-disabled="true"]):hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.vault-tree-target:disabled {
+.vault-tree-target:disabled,
+.vault-tree-target[aria-disabled="true"] {
   cursor: default;
 }
 
@@ -4077,6 +4149,584 @@ button.vault-list-link-title {
   }
 }
 
+/* Vault desk (VaultDesk.vue): the whole branch in rows on the list's grid, with the places to move to
+   always beside it. Rows carry the app's stripes under the pointer, and keep them once picked. */
+.vault-desk .vault-list-title {
+  font-size: 40px;
+}
+
+.vault-desk-top {
+  align-items: center;
+}
+
+/* The trail keeps the list's columns while New category takes the end of the row. */
+.vault-desk-crumbs {
+  grid-column: 1 / 9;
+  grid-template-columns: subgrid;
+}
+
+.vault-desk-body {
+  align-items: start;
+  padding-top: 24px;
+}
+
+.vault-desk-main {
+  grid-column: 1 / 8;
+}
+
+.vault-desk .vault-desk-header {
+  padding-top: 0;
+}
+
+.vault-desk-lines {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vault-desk-line {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  touch-action: none;
+}
+
+.vault-desk-line.is-folder {
+  margin-top: 8px;
+}
+
+.vault-desk-line.picked::before,
+.vault-desk-line:hover::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -8px;
+  background: var(--color-stripe);
+  mask: url("./assets/dashed-stripes.svg");
+  animation: vault-pick-unfold 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vault-desk-pick {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vault-desk-pick:focus-visible {
+  outline: none;
+}
+
+.vault-desk-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+}
+
+.vault-desk-pick:hover .vault-desk-check,
+.vault-desk-pick:focus-visible .vault-desk-check {
+  outline: 1px solid var(--color-border);
+  outline-offset: 2px;
+}
+
+.vault-desk-line.picked .vault-desk-check {
+  background: var(--color-text);
+}
+
+.vault-desk-line.picked .vault-desk-check::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border-bottom: 2px solid var(--color-background);
+  border-left: 2px solid var(--color-background);
+  translate: 0 -1px;
+  rotate: -45deg;
+}
+
+.vault-desk-folder-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.vault-desk-favicon,
+.vault-desk-initial {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.vault-desk-initial {
+  display: grid;
+  place-items: center;
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* The title on one line and its address below it. */
+.vault-desk-link-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vault-desk-title,
+.vault-desk-url {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vault-desk-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.vault-desk-url {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.vault-desk-meta,
+.vault-desk-arrived {
+  margin-left: auto;
+  padding-left: 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.vault-desk-meta {
+  color: var(--color-muted);
+}
+
+.vault-desk-arrived {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  animation: vault-desk-arrive 1.2s ease-out;
+}
+
+@keyframes vault-desk-arrive {
+  from {
+    background: var(--color-text);
+    color: var(--color-background);
+  }
+}
+
+/* The link opens from its arrow, since a tap on the row picks it; the bin deletes the row. Both show
+   under the pointer. */
+.vault-desk-open,
+.vault-desk-delete {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--color-text);
+  text-decoration: none;
+  opacity: 0;
+}
+
+.vault-desk-line:hover .vault-desk-open,
+.vault-desk-line:hover .vault-desk-delete,
+.vault-desk-open:focus-visible,
+.vault-desk-delete:focus-visible {
+  opacity: 1;
+}
+
+.vault-desk-delete {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.vault-desk-delete svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.vault-desk-open:hover,
+.vault-desk-open:focus-visible,
+.vault-desk-delete:hover,
+.vault-desk-delete:focus-visible {
+  background: var(--color-text);
+  color: var(--color-background);
+  outline: none;
+}
+
+/* The places stay in view while the rows scroll. The card inside draws the striped hard shadow, as the
+   sheets do: the sticky column makes a stacking context, so the shadow has to belong to a child. */
+.vault-desk-places {
+  grid-column: 8 / -1;
+  position: sticky;
+  top: 16px;
+  padding: 0 9px 9px 0;
+}
+
+.vault-desk-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 48px);
+  border: 1px solid var(--color-border);
+  border-radius: 0 16px 16px 16px;
+  background: var(--color-background);
+}
+
+.vault-desk-card::before,
+.vault-desk-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 9px -9px -9px 9px;
+  border-radius: 0 16px 16px 16px;
+}
+
+.vault-desk-card::before {
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+}
+
+.vault-desk-card::after {
+  background: var(--color-stripe);
+  mask: url("./assets/dashed-stripes.svg");
+}
+
+.vault-desk-card .vault-desk-places-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.vault-desk-card .vault-tray-title {
+  font-size: 22px;
+}
+
+.vault-desk-card .vault-desk-filter {
+  width: auto;
+  margin: 0 20px 10px;
+}
+
+.vault-desk-tree {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px 10px;
+  overflow: auto;
+}
+
+.vault-desk-tree .vault-list-empty {
+  padding: 6px 8px;
+}
+
+.vault-desk-card .vault-tray-actions {
+  border-top: 1px solid var(--color-border);
+}
+
+.vault-desk-card .vault-tray-action:first-child {
+  border-bottom-left-radius: 16px;
+}
+
+.vault-desk-card .vault-tray-action:last-child {
+  border-bottom-right-radius: 16px;
+}
+
+.vault-desk-message {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+}
+
+/* While dragging, the pointer is the grabbing hand everywhere (usePointerDrag.ts). */
+:root.is-grabbing,
+:root.is-grabbing * {
+  cursor: grabbing;
+}
+
+/* A folder in the places tree lights up while something is dragged over it. */
+.vault-tree-target.drop-target {
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+/* What is being dragged follows the pointer: the first item as its row shows it, with the striped shadow
+   of the cards and a count when there are more, and below, once over a folder, where it will land. */
+.vault-desk-ghost {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  pointer-events: none;
+  translate: 14px 14px;
+}
+
+.vault-desk-ghost-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 280px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.vault-desk-ghost-card::before,
+.vault-desk-ghost-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px -6px -6px 6px;
+}
+
+.vault-desk-ghost-card::before {
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+}
+
+.vault-desk-ghost-card::after {
+  background: var(--color-stripe);
+  mask: url("./assets/dashed-stripes.svg");
+}
+
+/* The folder's icon from Tiles, in the place a link's favicon takes. */
+.vault-desk-ghost-icon {
+  flex: none;
+  width: 24px;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.vault-desk-ghost .vault-desk-folder-name {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.vault-desk-ghost-count {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 5px;
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.vault-desk-ghost-drop {
+  margin-left: 4px;
+  padding: 6px 12px;
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Asked before deleting: a card in the middle of the screen, with the striped shadow of the cards and
+   the actions of the tray at its foot. */
+.confirm-dialog {
+  width: min(440px, calc(100vw - 48px));
+  padding: 0 9px 9px 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  overflow: visible;
+}
+
+.confirm-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-text) 30%, transparent);
+}
+
+.confirm-dialog-card,
+.app-toast-card {
+  position: relative;
+  border: 1px solid var(--color-border);
+  border-radius: 0 16px 16px 16px;
+  background: var(--color-background);
+}
+
+/* The question comes in the contrast colour, inverted from the page, so it cannot be missed. */
+.confirm-dialog-card {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+.confirm-dialog-card::before,
+.confirm-dialog-card::after,
+.app-toast-card::before,
+.app-toast-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 9px -9px -9px 9px;
+  border-radius: 0 16px 16px 16px;
+}
+
+.confirm-dialog-card::before,
+.app-toast-card::before {
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+}
+
+.confirm-dialog-card::after,
+.app-toast-card::after {
+  background: var(--color-stripe);
+  mask: url("./assets/dashed-stripes.svg");
+}
+
+.confirm-dialog-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 20px 20px;
+}
+
+.confirm-dialog-question {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.confirm-dialog-detail {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog .vault-tray-actions {
+  border-top: 1px solid var(--color-background);
+}
+
+.confirm-dialog .vault-tray-action {
+  color: var(--color-background);
+}
+
+.confirm-dialog .vault-tray-action + .vault-tray-action {
+  border-left-color: var(--color-background);
+}
+
+.confirm-dialog .vault-tray-action:hover,
+.confirm-dialog .vault-tray-action:focus-visible {
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.confirm-dialog .vault-tray-action:first-child {
+  border-bottom-left-radius: 16px;
+}
+
+.confirm-dialog .vault-tray-action:last-child {
+  border-bottom-right-radius: 16px;
+}
+
+/* After a delete, a notice in the bottom corner that slides in and goes by itself. */
+.app-toast {
+  position: fixed;
+  z-index: 30;
+  right: 33px;
+  bottom: 33px;
+  max-width: min(400px, calc(100vw - 66px));
+  animation: app-toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-toast-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 10px 14px 18px;
+  font-size: 13px;
+}
+
+.app-toast-card > span {
+  overflow-wrap: anywhere;
+}
+
+.app-toast-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font-size: 18px;
+}
+
+.app-toast-close:hover,
+.app-toast-close:focus-visible {
+  background: var(--color-text);
+  color: var(--color-background);
+  outline: none;
+}
+
+@keyframes app-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+@media (max-width: 900px) {
+  .vault-desk-main,
+  .vault-desk-crumbs,
+  .vault-desk-places {
+    grid-column: 1 / -1;
+  }
+
+  /* Below the rows, the places come after them instead of beside them. */
+  .vault-desk-places {
+    position: static;
+    margin-top: 28px;
+  }
+
+  .vault-desk-card {
+    max-height: 480px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-desk-line.picked::before,
+  .vault-desk-line:hover::before,
+  .vault-desk-arrived {
+    animation: none;
+  }
+}
+
 @media (max-width: 720px) {
   .vault-list {
     padding: 20px 16px 28px;
@@ -4129,14 +4779,18 @@ button.vault-list-link-title {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-toast {
+    animation: none;
+  }
+
   .vault-list-chevron svg,
-  .vault-list-actions,
-  .vault-tree-toggle svg {
+  .vault-list-actions {
     transition: none;
   }
 
   .vault-list-check,
   .vault-list-row.picked::before,
+  .vault-list-row.imported::before,
   .vault-tree-new-folder,
   .save-link-warning {
     animation: none;
@@ -4199,13 +4853,10 @@ button.vault-list-link-title {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  overflow: hidden;
   width: 172px;
   height: 172px;
   padding: 14px;
   border: 1px solid var(--color-border);
-  background: var(--color-background);
   color: var(--color-text);
   font: inherit;
   text-align: left;
@@ -4217,13 +4868,22 @@ button.vault-list-link-title {
   animation: vault-stack-in 0.45s var(--vault-stack-ease) backwards;
 }
 
-.vault-stack-card:hover {
-  box-shadow: 4px 4px 0 var(--color-border);
+/* The card's text is clipped inside it, not the card, which would clip its shadow too. */
+.vault-stack-card-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
 }
 
 .vault-stack-card.open {
-  background: var(--color-text);
   color: var(--color-background);
+}
+
+.vault-stack-card.open::before {
+  background: var(--color-text);
 }
 
 .vault-stack-card-name {
@@ -4325,6 +4985,364 @@ button.vault-list-link-title {
   .vault-stack-label,
   .vault-stack .vault-link {
     transition: none;
+    animation: none;
+  }
+}
+
+/* Import (VaultImportView.vue): the Save a link page with a wider sheet and larger labels. The file's
+   folders sit straight on the sheet; the tree scrolls inside it, so a band of page stays below. */
+.vault-import .save-link-intro {
+  grid-column: 1 / 5;
+}
+
+.vault-import .save-link-sheet {
+  grid-column: 6 / 12;
+}
+
+.vault-import-sheet .save-link-label {
+  grid-template-columns: 48px 1fr auto;
+}
+
+.vault-import-sheet .save-link-label .save-link-number,
+.vault-import-sheet .save-link-name {
+  font-size: 16px;
+}
+
+.vault-import-file {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-left: 48px;
+  padding: 8px 0;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 22px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.vault-import-file-name {
+  overflow: hidden;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-import-file-action {
+  flex: none;
+  padding: 2px 8px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.vault-import-file:hover .vault-import-file-action,
+.vault-import-file:focus-visible .vault-import-file-action {
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+.vault-import-file:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.vault-import-file-input {
+  display: none;
+}
+
+.vault-import-reset,
+.vault-import-done-file {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.vault-import-reset {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vault-import-reset:hover {
+  color: var(--color-text);
+}
+
+.vault-import-waiting {
+  margin: 8px 0 0 48px;
+  font-size: 15px;
+  color: var(--color-muted);
+}
+
+.vault-import-tree {
+  max-height: 50vh;
+  margin: 0 0 0 24px;
+  padding: 8px 0 0;
+  overflow: auto;
+  font-size: 16px;
+  list-style: none;
+}
+
+.vault-import-row {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+/* The big arrow that unfolds a folder, shared by the import's tree and the desk. */
+.vault-fold-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+}
+
+.vault-fold-toggle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  transition: rotate 0.15s;
+}
+
+button.vault-fold-toggle:hover {
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+.vault-fold-toggle[aria-expanded="true"] svg {
+  rotate: 90deg;
+}
+
+.vault-import-mark {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+}
+
+.vault-import-box {
+  flex: none;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--color-border);
+}
+
+.vault-import-mark[aria-pressed="true"] .vault-import-box {
+  background: var(--color-text);
+}
+
+/* Something inside is marked, not the whole folder: a bar across the box, as in a tri-state checkbox. */
+.vault-import-mark[aria-pressed="mixed"] .vault-import-box {
+  background: linear-gradient(var(--color-text), var(--color-text)) center / 6px 2px no-repeat;
+}
+
+.vault-import-mark[aria-pressed="true"] .vault-import-folder-name {
+  font-weight: 800;
+}
+
+.vault-import-mark:not(:disabled):hover .vault-import-folder-name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Inside a marked folder there is nothing to mark: it comes along. */
+.vault-import-mark:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.vault-import-mark:disabled .vault-import-box {
+  border-color: transparent;
+}
+
+.vault-import-folder-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-import-count {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+.vault-import-destination {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 0 6px 16px;
+  border: none;
+  background: none;
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.vault-import-destination svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.vault-import-destination:hover,
+.vault-import-destination[aria-expanded="true"] {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vault-import-menu {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  margin: 2px 0 8px auto;
+  border-left: 1px solid var(--color-border);
+  animation: vault-import-menu-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes vault-import-menu-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.vault-import-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 12px;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+
+.vault-import-option:hover,
+.vault-import-option:focus-visible {
+  background: var(--color-text);
+  color: var(--color-background);
+  outline: none;
+}
+
+.vault-import-option[aria-pressed="true"] {
+  font-weight: 800;
+}
+
+.vault-import-option-note {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.vault-import-sheet .save-link-foot-bar {
+  min-height: 64px;
+}
+
+.vault-import-sheet .save-link-status {
+  padding: 0 32px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.vault-import-sheet .save-link-status.error {
+  color: var(--color-error);
+}
+
+.vault-import-sheet .save-link-save {
+  font-size: 13px;
+}
+
+/* Done: the sheet turns into a short receipt. */
+.vault-import-done-title {
+  margin: 16px 0 0 48px;
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+}
+
+.vault-import-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 16px 48px;
+  font-size: 15px;
+}
+
+.vault-import-receipt-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vault-import-receipt-line.total {
+  padding-bottom: 6px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+@media (max-width: 1200px) {
+  .vault-import .save-link-sheet {
+    grid-column: 6 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .vault-import .save-link-intro,
+  .vault-import .save-link-sheet {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .vault-import-file,
+  .vault-import-waiting,
+  .vault-import-done-title,
+  .vault-import-receipt {
+    margin-left: 0;
+  }
+
+  .vault-import-tree {
+    margin-left: 0;
+  }
+
+  .vault-import-sheet .save-link-label {
+    grid-template-columns: 32px 1fr auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-fold-toggle svg {
+    transition: none;
+  }
+
+  .vault-import-menu {
     animation: none;
   }
 }

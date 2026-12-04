@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import SkeletonCards from '../components/SkeletonCards.vue'
 import WebCard from '../components/WebCard.vue'
 import { api, errorMessage, responseBody } from '../lib/api'
+import { askToConfirm } from '../lib/confirm'
 import { useCollections, useInvalidateAll } from '../lib/queries'
 
 const props = defineProps<{ id: string }>()
@@ -41,7 +42,12 @@ async function renameCollection() {
 
 async function deleteCollection() {
   if (!collection.value) return
-  if (!confirm(`Delete the collection "${collection.value.name}"? Its webs are kept.`)) return
+  const isConfirmed = await askToConfirm({
+    question: `Delete the collection “${collection.value.name}”?`,
+    detail: 'Its webs are kept.',
+    confirmLabel: 'Delete',
+  })
+  if (!isConfirmed) return
   actionError.value = ''
   try {
     await responseBody(api.collections[':id'].$delete({ param: { id: props.id } }))

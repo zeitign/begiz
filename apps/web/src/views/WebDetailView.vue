@@ -7,6 +7,7 @@ import ImagePicker from '../components/ImagePicker.vue'
 import TagInput from '../components/TagInput.vue'
 import WebThumb from '../components/WebThumb.vue'
 import { api, errorMessage, responseBody, type WebDetail } from '../lib/api'
+import { askToConfirm } from '../lib/confirm'
 import { closeInfoWindow } from '../lib/infoWindows'
 import { useInvalidateAll } from '../lib/queries'
 
@@ -78,7 +79,12 @@ watch(newImage, (image) => {
 })
 
 async function deleteWeb() {
-  if (!confirm('Delete this web? This cannot be undone.')) return
+  const isConfirmed = await askToConfirm({
+    question: 'Delete this web?',
+    detail: 'It cannot be undone.',
+    confirmLabel: 'Delete',
+  })
+  if (!isConfirmed) return
   await runWebAction(async () => {
     await responseBody(api.webs[':id'].$delete({ param: { id: props.id } }))
     closeInfoWindow(props.id)

@@ -14,6 +14,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FilterDropdown from '../components/FilterDropdown.vue'
 import VaultCategoryPanel from '../components/VaultCategoryPanel.vue'
+import VaultDesk from '../components/VaultDesk.vue'
 import VaultFaviconFilter from '../components/VaultFaviconFilter.vue'
 import VaultList from '../components/VaultList.vue'
 import VaultNewCategoryCard from '../components/VaultNewCategoryCard.vue'
@@ -70,13 +71,22 @@ const DIRECTION_LABELS: Record<SortDirection, string> = {
 const VIEW_LABELS: Record<VaultView, string> = {
   tiles: 'Tiles',
   list: 'List',
+  desk: 'Desk',
+}
+
+const CUSTOM_ORDER_HINTS: Record<VaultView, string> = {
+  tiles: 'Drag a card to any cell.',
+  list: 'Drag a row to reorder.',
+  desk: 'Reorder rows in the list.',
 }
 
 const { data: savedPreferences, isPending: arePreferencesPending } = useVaultPreferences()
 const preferences = computed(() => savedPreferences.value ?? defaultVaultPreferences)
 // The grid waits for the saved order too, so the tiles appear in their places instead of jumping to them.
 const isPending = computed(() => areFoldersPending.value || areLinksPending.value || arePreferencesPending.value)
-const isListView = computed(() => preferences.value.view === 'list')
+/** The list and the desk show the same folders in rows, so they share the list's orders and its place. */
+const isRowView = (view: VaultView) => view === 'list' || view === 'desk'
+const isListView = computed(() => isRowView(preferences.value.view))
 /** The list has no random order: it offers the rest and reads random as name. */
 const shownOrders = computed(() => (isListView.value ? listOrders : vaultOrders))
 const shownOrder = computed(() => (isListView.value ? listOrder(preferences.value.order) : preferences.value.order))
@@ -105,9 +115,9 @@ function pickOrder(order: VaultOrder, closeMenu: () => void) {
   if (!offersDirection(order)) closeMenu()
 }
 
-/** Each view keeps its own place in the URL, so switching starts the other one from its top. */
+/** Tiles keep their own place in the URL, so switching to or from them starts from the top. */
 function chooseView(view: VaultView) {
-  router.replace({ query: {} })
+  if (!isRowView(view) || !isListView.value) router.replace({ query: {} })
   categoryExpansion.reset()
   savePreferences({ view })
 }
@@ -254,7 +264,7 @@ async function showCreatedCategory(categoryId: string) {
               </button>
             </div>
             <p v-if="shownOrder === 'custom'" class="filter-option muted">
-              {{ isListView ? 'Drag a row to reorder.' : 'Drag a card to any cell.' }}
+              {{ CUSTOM_ORDER_HINTS[preferences.view] }}
             </p>
           </FilterDropdown>
           <div class="vault-view-switch" role="group" aria-label="View">
@@ -268,6 +278,7 @@ async function showCreatedCategory(categoryId: string) {
               {{ VIEW_LABELS[view] }}
             </button>
           </div>
+          <RouterLink :to="{ name: 'vault-import' }" class="vault-filter-link">Import</RouterLink>
           <p class="filter-count">{{ categoryCountLabel }}</p>
         </div>
         <span class="filter-stripes" aria-hidden="true"></span>
@@ -277,6 +288,14 @@ async function showCreatedCategory(categoryId: string) {
 
     <p v-if="loadError" class="error">{{ loadError.message }}</p>
     <p v-else-if="isPending">Loading…</p>
+    <VaultDesk
+      v-else-if="preferences.view === 'desk'"
+      :folders="folders ?? []"
+      :links="links ?? []"
+      :query="query"
+      :preferences="preferences"
+      @clear-search="searchInput = ''"
+    />
     <VaultList
       v-else-if="isListView"
       :folders="folders ?? []"

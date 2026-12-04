@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { VAULT_ROOT_DROP_ID } from '../lib/usePointerDrag'
 import type { MoveRefusal, NestedFolder, NestedVault } from '../lib/vaultTree'
 import VaultNewFolderForm from './VaultNewFolderForm.vue'
 
@@ -20,17 +21,25 @@ const props = defineProps<{
   canCreateFolders?: boolean
   /** Without the notes saying why a folder cannot be chosen, where the rule is plain anyway. */
   hidesNotes?: boolean
+  /** The folder something is being dragged over, shown inverted (usePointerDrag.ts). Every row carries
+   * data-drop-folder-id, so a drag can find it under the pointer. */
+  dropTargetId?: string | null
+  /** Folders can be picked up and dragged: a press on a name is reported, for the drag to start. */
+  canDragFolders?: boolean
+  /** Each row offers Delete on hover. */
+  canDeleteFolders?: boolean
 }>()
 const emit = defineEmits<{
   choose: [folderId: string | null]
   created: [folder: { id: string; parentId: string | null }]
+  press: [folderId: string, event: PointerEvent]
+  delete: [folderId: string]
 }>()
 
 const REFUSAL_NOTES: Record<MoveRefusal, string> = {
   here: 'Here',
   itself: 'Itself',
   noLinks: 'No links',
-  hasLinks: 'Has links',
 }
 
 const unfoldedIds = ref(new Set(props.openIds))
@@ -49,17 +58,20 @@ function startFolderIn(folderId: string) {
   creatingIn.value = folderId
 }
 
-/** A new category opens straight away with the field for its first folder, since links need one. */
 function onCreated(folder: { id: string; parentId: string | null }) {
-  if (folder.parentId === null) startFolderIn(folder.id)
-  else {
-    unfoldedIds.value.add(folder.parentId)
-    creatingIn.value = null
-  }
+  if (folder.parentId) unfoldedIds.value.add(folder.parentId)
+  creatingIn.value = null
   emit('created', folder)
 }
 
-defineExpose({ startCategory: () => (creatingIn.value = NEW_CATEGORY) })
+defineExpose({
+  startCategory: () => (creatingIn.value = NEW_CATEGORY),
+  unfold: (folderId: string) => unfoldedIds.value.add(folderId),
+})
+
+function pressFolder(folderId: string, event: PointerEvent) {
+  if (props.canDragFolders) emit('press', folderId, event)
+}
 
 type TreeRow = { folder: NestedFolder; depth: number; isUnfolded: boolean; note: string; isRefused: boolean }
 
@@ -83,40 +95,43 @@ const rootRefusal = computed(() => props.refusalOf(null))
 
 <template>
   <ul class="vault-tree">
-    <li v-if="rootLabel" class="vault-tree-row">
-      <span class="vault-tree-toggle" aria-hidden="true"></span>
+    <li v-if="rootLabel" class="vault-tree-row" :data-drop-folder-id="VAULT_ROOT_DROP_ID">
+      <span class="vault-fold-toggle" aria-hidden="true"></span>
       <button
         type="button"
         class="vault-tree-target vault-tree-category"
+        :class="{ 'drop-target': dropTargetId === VAULT_ROOT_DROP_ID }"
         :disabled="rootRefusal !== null"
         @click="emit('choose', null)"
       >
         <span>{{ rootLabel }}</span>
-        <span v-if="rootRefusal" class="vault-tree-note">{{ REFUSAL_NOTES[rootRefusal] }}</span>
+        <span v-if="rootRefusal && !hidesNotes" class="vault-tree-note">{{ REFUSAL_NOTES[rootRefusal] }}</span>
       </button>
     </li>
     <li v-for="row in rows" :key="row.folder.id">
-      <div class="vault-tree-row" :style="{ paddingLeft: `${row.depth * 18}px` }">
+      <div class="vault-tree-row" :style="{ paddingLeft: `${row.depth * 24}px` }" :data-drop-folder-id="row.folder.id">
         <button
           v-if="row.folder.subfolders.length"
           type="button"
-          class="vault-tree-toggle"
+          class="vault-fold-toggle"
           :aria-expanded="row.isUnfolded"
           :aria-label="`Show the folders in ${row.folder.name}`"
           @click="toggleFolder(row.folder.id)"
         >
-          <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
         </button>
-        <span v-else class="vault-tree-toggle" aria-hidden="true"></span>
-        <!-- A folder that cannot be chosen unfolds from its name, when it has something inside. -->
+        <span v-else class="vault-fold-toggle" aria-hidden="true"></span>
+        <!-- A folder that cannot be chosen unfolds from its name, when it has something inside. It is never
+             disabled, so it can still be picked up and dragged. -->
         <button
           v-if="row.isRefused"
           type="button"
           class="vault-tree-target refused"
           :class="{ 'vault-tree-category': row.depth === 0 }"
-          :disabled="!row.folder.subfolders.length"
+          :aria-disabled="!row.folder.subfolders.length"
           :aria-expanded="row.folder.subfolders.length ? row.isUnfolded : undefined"
-          @click="toggleFolder(row.folder.id)"
+          @pointerdown="pressFolder(row.folder.id, $event)"
+          @click="row.folder.subfolders.length && toggleFolder(row.folder.id)"
         >
           <span>{{ row.folder.name }}</span>
           <span v-if="row.note" class="vault-tree-note">{{ row.note }}</span>
@@ -125,8 +140,9 @@ const rootRefusal = computed(() => props.refusalOf(null))
           v-else
           type="button"
           class="vault-tree-target"
-          :class="{ 'vault-tree-category': row.depth === 0 }"
+          :class="{ 'vault-tree-category': row.depth === 0, 'drop-target': row.folder.id === dropTargetId }"
           :aria-pressed="chosenId !== undefined ? row.folder.id === chosenId : undefined"
+          @pointerdown="pressFolder(row.folder.id, $event)"
           @click="emit('choose', row.folder.id)"
         >
           <span>{{ row.folder.name }}</span>
@@ -141,11 +157,20 @@ const rootRefusal = computed(() => props.refusalOf(null))
         >
           Add folder
         </button>
+        <button
+          v-if="canDeleteFolders"
+          type="button"
+          class="vault-tree-add"
+          :aria-label="`Delete ${row.folder.name}`"
+          @click="emit('delete', row.folder.id)"
+        >
+          Delete
+        </button>
       </div>
       <VaultNewFolderForm
         v-if="creatingIn === row.folder.id"
         class="vault-tree-new-folder"
-        :style="{ paddingLeft: `${(row.depth + 1) * 18 + 26}px` }"
+        :style="{ paddingLeft: `${(row.depth + 1) * 24 + 32}px` }"
         :parent-id="row.folder.id"
         :placeholder="row.depth === 0 ? `Name a folder in ${row.folder.name}` : 'Name the folder'"
         @created="onCreated"
@@ -155,7 +180,7 @@ const rootRefusal = computed(() => props.refusalOf(null))
     <li v-if="creatingIn === NEW_CATEGORY">
       <VaultNewFolderForm
         class="vault-tree-new-folder"
-        style="padding-left: 26px"
+        style="padding-left: 32px"
         :parent-id="null"
         placeholder="Name the category"
         @created="onCreated"

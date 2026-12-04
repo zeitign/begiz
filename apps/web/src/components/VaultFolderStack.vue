@@ -91,8 +91,10 @@ function toggleFolder(depth: number, folderId: string) {
           :aria-expanded="openFolderIds[level.depth] === subfolder.id"
           @click="toggleFolder(level.depth, subfolder.id)"
         >
-          <span class="vault-stack-card-name">{{ subfolder.name }}</span>
-          <span class="vault-stack-card-count">{{ contentsCountLabel(subfolder, query) }}</span>
+          <span class="vault-stack-card-content">
+            <span class="vault-stack-card-name">{{ subfolder.name }}</span>
+            <span class="vault-stack-card-count">{{ contentsCountLabel(subfolder, query) }}</span>
+          </span>
           <VaultIcon :name="subfolder.icon" />
         </button>
       </div>

@@ -572,6 +572,8 @@ describe('vault layout', () => {
     expect((await user.put('/vault/preferences', { order: 'date', direction: 'desc', view: 'list' })).status).toBe(200)
 
     expect(await (await user.get('/vault/preferences')).json()).toEqual({ order: 'date', direction: 'desc', view: 'list' })
+    expect((await user.put('/vault/preferences', { order: 'name', direction: 'asc', view: 'desk' })).status).toBe(200)
+    expect(await (await user.get('/vault/preferences')).json()).toEqual({ order: 'name', direction: 'asc', view: 'desk' })
     const stranger = await createUserClient()
     expect(await (await stranger.get('/vault/preferences')).json()).toEqual(byNameInTiles)
   })

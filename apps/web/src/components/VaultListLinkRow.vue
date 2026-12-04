@@ -55,13 +55,13 @@ const { isEditing, isSaving, draftTitle, draftUrl, actionError, startEditing, sa
       <span class="vault-list-meta">{{ location }}</span>
       <span v-if="!isSelecting" class="vault-list-end vault-list-actions">
         <button type="button" class="vault-link-action" title="Edit" :aria-label="`Edit ${link.title}`" @click="startEditing">
-          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path d="M4 20h4L19 9l-4-4L4 16z" />
             <path d="M13 7l4 4" />
           </svg>
         </button>
         <button type="button" class="vault-link-action" title="Delete" :aria-label="`Delete ${link.title}`" @click="deleteLink">
-          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path d="M4 7h16" />
             <path d="M9 7V4h6v3" />
             <path d="M6 7l1 13h10l1-13" />
