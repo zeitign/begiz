@@ -8,13 +8,15 @@ import { positionAfterAll, SORT_POSITION_SPACING } from './sort-positions.ts'
 import { folderLinks, siblingFolders } from './vault.ts'
 
 // Importing a browser's bookmarks happens in two steps. The preview reads the file and saves nothing;
-// the user then marks which folders become categories (new, or joined into one she has). The import
-// reads the file again with those choices and saves everything in one transaction: each marked folder
-// with its whole tree, and the rest in a category «Imported <date>». Folders with the same name in the
-// same place are joined, links already in the Vault are skipped, and folders that bring no new link
+// the user then marks what to bring in, each mark becoming a category (new, or joined into one she
+// has): a folder with its whole tree, or only the links a folder holds itself (or those outside any
+// folder), so a folder's subfolders can still be categories apart. The import reads the file again with
+// those choices and saves them in one transaction; nothing else of the file comes in. Folders with the same name in
+// the same place are joined, links already in the Vault are skipped, and folders that bring no new link
 // are not created.
 
-const UNSORTED_FOLDER_NAME = 'Unsorted'
+/** The category for the links outside any folder of the file. */
+const LOOSE_LINKS_NAME = 'Loose links'
 const MAX_FOLDER_NAME_LENGTH = 200
 const MAX_TITLE_LENGTH = 200
 const MAX_TAG_LENGTH = 40
@@ -82,20 +84,17 @@ function keepNewLinks(root: BookmarkFolder, savedUrls: string[]) {
   return { root: importableRoot, duplicateCount, unsupportedCount }
 }
 
-async function readFile(userId: string, html: string) {
+async function findSavedUrls(userId: string) {
   const savedLinks = await db.select({ url: vaultLinks.url }).from(vaultLinks).where(eq(vaultLinks.userId, userId))
-  const file = keepNewLinks(
-    parseBookmarksFile(html),
-    savedLinks.map((link) => link.url),
-  )
-  return { ...file, numberedFolders: numberFolders(file.root) }
+  return savedLinks.map((link) => link.url)
 }
 
 const countLinks = (folder: ImportableFolder): number =>
   folder.links.length + folder.folders.reduce((total, subfolder) => total + countLinks(subfolder), 0)
 
 export async function previewImport(userId: string, html: string) {
-  const { root, numberedFolders, duplicateCount, unsupportedCount } = await readFile(userId, html)
+  const { root, duplicateCount, unsupportedCount } = keepNewLinks(parseBookmarksFile(html), await findSavedUrls(userId))
+  const numberedFolders = numberFolders(root)
   const categories = await db
     .select({ id: vaultFolders.id, name: vaultFolders.name })
     .from(vaultFolders)
@@ -115,6 +114,7 @@ export async function previewImport(userId: string, html: string) {
       suggestedCategory: parentIndex !== null && numberedFolders[parentIndex]!.parentIndex === null,
       matchingCategoryId: findMatchingCategory(folder.name),
     })),
+    /** New links outside any folder. */
     looseLinkCount: root.links.length,
     linkCount: countLinks(root),
     duplicateCount,
@@ -229,63 +229,67 @@ function createImportWriter(transaction: Transaction, userId: string) {
 }
 
 export async function importBookmarks(userId: string, input: VaultImport) {
-  const { root, numberedFolders, duplicateCount, unsupportedCount } = await readFile(userId, input.html)
-
-  const markedFolders = new Set<ImportableFolder>()
-  for (const { folderIndex } of input.categories) {
+  const root = parseBookmarksFile(input.html)
+  const numberedFolders = numberFolders(root)
+  const findFolder = (folderIndex: number) => {
     const numbered = numberedFolders[folderIndex]
     if (!numbered) throw new HTTPException(400, { message: 'Folder not found in the file' })
-    markedFolders.add(numbered.folder)
+    return numbered
   }
-  for (const { folderIndex } of input.categories) {
-    for (let ancestorIndex = numberedFolders[folderIndex]!.parentIndex; ancestorIndex !== null; ) {
-      const ancestor = numberedFolders[ancestorIndex]!
-      if (markedFolders.has(ancestor.folder)) {
-        throw new HTTPException(400, { message: 'A folder inside a marked folder cannot be a category too' })
-      }
-      ancestorIndex = ancestor.parentIndex
+
+  // A marked folder already brings everything inside it, so nothing in it can be marked again.
+  const markedFolders = new Set(input.categories.map(({ folderIndex }) => findFolder(folderIndex).folder))
+  const isInsideMarkedFolder = (folderIndex: number | null, countsItself: boolean) => {
+    for (let index = folderIndex; index !== null; ) {
+      const numbered = findFolder(index)
+      if ((countsItself || index !== folderIndex) && markedFolders.has(numbered.folder)) return true
+      index = numbered.parentIndex
     }
+    return false
+  }
+  const markedInsideMarked =
+    input.categories.some(({ folderIndex }) => isInsideMarkedFolder(folderIndex, false)) ||
+    input.ownLinks.some(({ folderIndex }) => isInsideMarkedFolder(folderIndex, true))
+  if (markedInsideMarked) {
+    throw new HTTPException(400, { message: 'Nothing inside a marked folder can be marked too' })
   }
   await assertUserCategories(
     userId,
-    input.categories.flatMap((category) => category.joinCategoryId ?? []),
+    [...input.categories, ...input.ownLinks].flatMap((mark) => mark.joinCategoryId ?? []),
   )
 
-  /** Whether the folder brings a new link, leaving out what goes to a category of its own. */
+  // Only what is marked is read, in the file's order (the outside links first), so a link that is also
+  // somewhere left out still comes in, and what is counted as skipped is only what was asked for.
+  const marks = [
+    ...input.categories.map((mark) => ({ ...mark, folder: findFolder(mark.folderIndex).folder })),
+    ...input.ownLinks.map((mark) => {
+      const folder = mark.folderIndex === null ? root : findFolder(mark.folderIndex).folder
+      const name = mark.folderIndex === null ? LOOSE_LINKS_NAME : folder.name
+      return { ...mark, folder: { name, links: folder.links, folders: [] } }
+    }),
+  ].sort((first, second) => (first.folderIndex ?? -1) - (second.folderIndex ?? -1))
+  const marked = keepNewLinks({ name: '', links: [], folders: marks.map((mark) => mark.folder) }, await findSavedUrls(userId))
+
   const bringsLinks = (folder: ImportableFolder): boolean =>
-    folder.links.length > 0 ||
-    folder.folders.some((subfolder) => !markedFolders.has(subfolder) && bringsLinks(subfolder))
+    folder.links.length > 0 || folder.folders.some(bringsLinks)
 
   return db.transaction(async (transaction) => {
     const writer = createImportWriter(transaction, userId)
 
     async function importFolder(folder: ImportableFolder, parentId: string) {
-      if (markedFolders.has(folder) || !bringsLinks(folder)) return
+      if (!bringsLinks(folder)) return
       const folderId = await writer.findOrCreateFolder(folder.name, parentId)
       await writer.insertLinks(folderId, folder.links)
       for (const subfolder of folder.folders) await importFolder(subfolder, folderId)
     }
 
-    /** Categories only hold folders, so the links of the folder itself go to «Unsorted». */
-    async function fillCategory(folder: ImportableFolder, categoryId: string) {
-      if (folder.links.length > 0) {
-        await writer.insertLinks(await writer.findOrCreateFolder(UNSORTED_FOLDER_NAME, categoryId), folder.links)
-      }
-      for (const subfolder of folder.folders) await importFolder(subfolder, categoryId)
-    }
-
     const filledCategoryIds = new Set<string>()
-    const categoriesInFileOrder = [...input.categories].sort((first, second) => first.folderIndex - second.folderIndex)
-    for (const { folderIndex, joinCategoryId } of categoriesInFileOrder) {
-      const folder = numberedFolders[folderIndex]!.folder
+    for (const [position, { joinCategoryId }] of marks.entries()) {
+      const folder = marked.root.folders[position]!
       if (!bringsLinks(folder)) continue
       const categoryId = joinCategoryId ?? (await writer.createFolder(folder.name, null))
-      await fillCategory(folder, categoryId)
-      filledCategoryIds.add(categoryId)
-    }
-    if (bringsLinks(root)) {
-      const categoryId = await writer.findOrCreateFolder(`Imported ${input.localDate}`, null)
-      await fillCategory(root, categoryId)
+      await writer.insertLinks(categoryId, folder.links)
+      for (const subfolder of folder.folders) await importFolder(subfolder, categoryId)
       filledCategoryIds.add(categoryId)
     }
     await writer.saveTags()
@@ -293,8 +297,8 @@ export async function importBookmarks(userId: string, input: VaultImport) {
     return {
       categoryIds: [...filledCategoryIds],
       linkCount: writer.countInsertedLinks(),
-      duplicateCount,
-      unsupportedCount,
+      duplicateCount: marked.duplicateCount,
+      unsupportedCount: marked.unsupportedCount,
     }
   })
 }

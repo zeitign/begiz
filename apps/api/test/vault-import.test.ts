@@ -39,7 +39,6 @@ const bookmarksFile = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
 
 /** Folder positions in the file above, as the preview numbers them. */
 const folderIndex = { bookmarksBar: 0, design: 1, fonts: 2, diseno: 3, otherBookmarks: 4, empty: 5 }
-const localDate = '2026-12-01'
 
 type VaultFolder = { id: string; name: string; parentId: string | null; linkCount: number }
 type VaultLink = { title: string; url: string; folderId: string; tags: string[]; faviconUrl: string | null; sortPosition: number }
@@ -84,8 +83,10 @@ async function listLinkTitlesByFolder() {
   return titlesByPath
 }
 
-function importFile(categories: { folderIndex: number; joinCategoryId: string | null }[], html = bookmarksFile) {
-  return user.post('/vault/import', { html, categories, localDate })
+type Mark<FolderIndex> = { folderIndex: FolderIndex; joinCategoryId: string | null }
+
+function importFile(categories: Mark<number>[], ownLinks: Mark<number | null>[] = []) {
+  return user.post('/vault/import', { html: bookmarksFile, categories, ownLinks })
 }
 
 beforeEach(async () => {
@@ -164,7 +165,7 @@ describe('vault import preview', () => {
 })
 
 describe('vault import', () => {
-  it('makes marked folders categories with their tree, and puts the rest in «Imported <date>»', async () => {
+  it('brings only the marked folders, each one a category with its tree', async () => {
     const response = await importFile([
       { folderIndex: folderIndex.design, joinCategoryId: null },
       { folderIndex: folderIndex.diseno, joinCategoryId: null },
@@ -172,32 +173,68 @@ describe('vault import', () => {
 
     expect(response.status).toBe(201)
     expect(await response.json()).toEqual({
-      categoryIds: [expect.any(String), expect.any(String), expect.any(String)],
-      linkCount: 6,
-      duplicateCount: 1,
-      unsupportedCount: 1,
+      categoryIds: [expect.any(String), expect.any(String)],
+      linkCount: 4,
+      duplicateCount: 0,
+      unsupportedCount: 0,
     })
     expect(await listFolderPaths()).toEqual([
       'Design.',
-      'Design. › Unsorted',
       'Design. › fonts',
       'Diseño',
-      'Diseño › Unsorted',
-      'Imported 2026-12-01',
-      'Imported 2026-12-01 › Bookmarks bar',
-      'Imported 2026-12-01 › Unsorted',
     ])
     expect(await listLinkTitlesByFolder()).toEqual({
-      'Design. › Unsorted': ['Design news'],
+      'Design.': ['Design news'],
       'Design. › fonts': ['Type specimens', 'Serifs'],
-      'Diseño › Unsorted': ['Colour'],
-      'Imported 2026-12-01 › Bookmarks bar': ['On the bar'],
-      'Imported 2026-12-01 › Unsorted': ['Loose & free'],
+      'Diseño': ['Colour'],
     })
   })
 
+  it('brings a link of a marked folder although a folder left out has it earlier in the file', async () => {
+    const response = await importFile([{ folderIndex: folderIndex.otherBookmarks, joinCategoryId: null }])
+
+    expect(await response.json()).toMatchObject({ linkCount: 1, duplicateCount: 0 })
+    expect(await listLinkTitlesByFolder()).toEqual({ 'Other bookmarks': ['Type again'] })
+  })
+
+  it('brings only the links a folder holds itself, while its subfolders become categories apart', async () => {
+    const response = await importFile(
+      [{ folderIndex: folderIndex.diseno, joinCategoryId: null }],
+      [{ folderIndex: folderIndex.bookmarksBar, joinCategoryId: null }],
+    )
+
+    expect(await response.json()).toMatchObject({ linkCount: 2, unsupportedCount: 1 })
+    expect(await listLinkTitlesByFolder()).toEqual({
+      'Bookmarks bar': ['On the bar'],
+      'Diseño': ['Colour'],
+    })
+  })
+
+  it('brings the links outside any folder into «Loose links»', async () => {
+    const response = await importFile([], [{ folderIndex: null, joinCategoryId: null }])
+
+    expect(response.status).toBe(201)
+    expect(await listLinkTitlesByFolder()).toEqual({ 'Loose links': ['Loose & free'] })
+  })
+
+  it('never marks the own links of a marked folder or of one inside it', async () => {
+    const design = { folderIndex: folderIndex.design, joinCategoryId: null }
+
+    const itself = await importFile([design], [{ folderIndex: folderIndex.design, joinCategoryId: null }])
+    const inside = await importFile([design], [{ folderIndex: folderIndex.fonts, joinCategoryId: null }])
+
+    expect([itself.status, inside.status]).toEqual([400, 400])
+    expect(await listFolders()).toEqual([])
+  })
+
+  it('needs at least one marked folder', async () => {
+    const response = await importFile([])
+
+    expect(response.status).toBe(400)
+  })
+
   it('keeps the tags and the favicon address the file gives', async () => {
-    await importFile([])
+    await importFile([{ folderIndex: folderIndex.design, joinCategoryId: null }])
 
     const links = await listLinks()
     expect(links.find((link) => link.title === 'Design news')).toMatchObject({ tags: ['daily', 'news'], faviconUrl: null })
@@ -217,7 +254,7 @@ describe('vault import', () => {
     expect((await response.json()).categoryIds[0]).toBe(design.id)
     expect(await listLinkTitlesByFolder()).toMatchObject({
       'Design › Fonts': ['My serifs', 'Type specimens'],
-      'Design › Unsorted': ['Design news'],
+      'Design': ['Design news'],
     })
   })
 
@@ -225,9 +262,9 @@ describe('vault import', () => {
     await importFile([{ folderIndex: folderIndex.design, joinCategoryId: null }])
     const foldersBefore = await listFolderPaths()
 
-    const response = await importFile([])
+    const response = await importFile([{ folderIndex: folderIndex.design, joinCategoryId: null }])
 
-    expect(await response.json()).toEqual({ categoryIds: [], linkCount: 0, duplicateCount: 7, unsupportedCount: 1 })
+    expect(await response.json()).toEqual({ categoryIds: [], linkCount: 0, duplicateCount: 3, unsupportedCount: 0 })
     expect(await listFolderPaths()).toEqual(foldersBefore)
   })
 
@@ -247,10 +284,11 @@ describe('vault import', () => {
     const myFolder = await createFolder('Fonts', (await createFolder('Design')).id)
 
     const unknownFolder = await importFile([{ folderIndex: 99, joinCategoryId: null }])
+    const unknownOwnLinks = await importFile([], [{ folderIndex: 99, joinCategoryId: null }])
     const theirs = await importFile([{ folderIndex: folderIndex.design, joinCategoryId: theirCategory.id }])
     const notACategory = await importFile([{ folderIndex: folderIndex.design, joinCategoryId: myFolder.id }])
 
-    expect([unknownFolder.status, theirs.status, notACategory.status]).toEqual([400, 400, 400])
+    expect([unknownFolder.status, unknownOwnLinks.status, theirs.status, notACategory.status]).toEqual([400, 400, 400, 400])
     expect(await listLinks()).toEqual([])
   })
 })

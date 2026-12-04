@@ -129,7 +129,7 @@ export const vaultLinks = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     userId: uuid('user_id').notNull(),
-    /** Always a folder inside a category (checked by the API). Deleting the folder deletes its links. */
+    /** A category or a folder at any depth. Deleting the folder deletes its links. */
     folderId: uuid('folder_id')
       .notNull()
       .references(() => vaultFolders.id, { onDelete: 'cascade' }),

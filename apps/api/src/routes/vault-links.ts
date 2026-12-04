@@ -16,8 +16,8 @@ import { fetchPageMeta } from '../lib/preview.ts'
 import { validate } from '../lib/validate.ts'
 import { moveAfter, positionAfterAll } from '../lib/sort-positions.ts'
 import {
-  assertLinkFolder,
   deleteUnusedVaultTags,
+  findChosenFolder,
   findVaultTagNamesByLinkId,
   folderLinks,
   replaceVaultTags,
@@ -82,7 +82,7 @@ export const vaultLinksRoutes = new Hono<AuthEnv>()
   .post('/', validate('json', vaultLinkCreate), async (context) => {
     const userId = context.get('userId')
     const { tags: tagNames, ...fields } = context.req.valid('json')
-    await assertLinkFolder(userId, fields.folderId)
+    await findChosenFolder(userId, fields.folderId)
     const faviconUrl = await readFaviconUrl(fields.url)
     const linkId = await db.transaction(async (transaction) => {
       const [createdLink] = await transaction
@@ -101,7 +101,7 @@ export const vaultLinksRoutes = new Hono<AuthEnv>()
     const { id: linkId } = context.req.valid('param')
     const { tags: tagNames, ...fields } = context.req.valid('json')
     const currentLink = await getLinkDetail(userId, linkId)
-    if (fields.folderId !== undefined) await assertLinkFolder(userId, fields.folderId)
+    if (fields.folderId !== undefined) await findChosenFolder(userId, fields.folderId)
     const changedUrl = fields.url !== undefined && fields.url !== currentLink.url ? fields.url : null
     const faviconChange = changedUrl ? { faviconUrl: await readFaviconUrl(changedUrl) } : {}
 

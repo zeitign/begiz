@@ -180,25 +180,30 @@ const bookmarksFileHtml = z.string().min(1).max(5 * 1024 * 1024, 'The bookmarks 
 
 export const vaultImportPreview = z.object({ html: bookmarksFileHtml })
 
-/** One folder of the file made a category: a new one, or joined into an existing category. */
+/** One folder of the file made a category, with its whole tree: a new one, or joined into an existing category. */
 const vaultImportCategory = z.object({
   /** Position of the folder in the file, as the preview numbers them. */
   folderIndex: z.int().min(0),
   joinCategoryId: z.uuid().nullable(),
 })
 
-export const vaultImport = z.object({
-  html: bookmarksFileHtml,
-  categories: z
-    .array(vaultImportCategory)
-    .max(1000)
-    .refine(
-      (categories) => new Set(categories.map((category) => category.folderIndex)).size === categories.length,
-      'A folder is marked twice',
-    ),
-  /** The user's day, which names the category of what was not marked: «Imported 2026-12-01». */
-  localDate: z.iso.date(),
+/** Only the links a folder holds itself, without its subfolders, made a category of their own. */
+const vaultImportOwnLinks = z.object({
+  /** Position of the folder in the file, or null for the links outside any folder. */
+  folderIndex: z.int().min(0).nullable(),
+  joinCategoryId: z.uuid().nullable(),
 })
+
+const hasUniqueFolders = (marks: { folderIndex: number | null }[]) =>
+  new Set(marks.map((mark) => mark.folderIndex)).size === marks.length
+
+export const vaultImport = z
+  .object({
+    html: bookmarksFileHtml,
+    categories: z.array(vaultImportCategory).max(1000).refine(hasUniqueFolders, 'A folder is marked twice'),
+    ownLinks: z.array(vaultImportOwnLinks).max(1000).refine(hasUniqueFolders, 'A folder is marked twice'),
+  })
+  .refine((input) => input.categories.length + input.ownLinks.length > 0, 'Mark at least one folder')
 
 export type VaultImport = z.infer<typeof vaultImport>
 export type WebCreate = z.input<typeof webCreate>

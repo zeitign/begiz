@@ -118,12 +118,9 @@ describe('vault categories and folders', () => {
     ])
   })
 
-  it('never moves a folder inside itself or its subfolders, nor makes one with links a category', async () => {
+  it('never moves a folder inside itself or its subfolders', async () => {
     const serif = await createFolder('Serif', typography.id)
-    await createLink({ url: 'https://fontshare.com', title: 'Fontshare' })
 
-    // A folder with links cannot become a category, which only holds folders.
-    expect((await user.patch(`/vault/folders/${typography.id}`, { parentId: null })).status).toBe(400)
     // Inside itself or below itself, it would leave the tree.
     expect((await user.patch(`/vault/folders/${design.id}`, { parentId: design.id })).status).toBe(400)
     expect((await user.patch(`/vault/folders/${design.id}`, { parentId: typography.id })).status).toBe(400)
@@ -191,11 +188,12 @@ describe('vault links', () => {
     })
   })
 
-  it('only saves links inside a folder, never in a category or outside any folder', async () => {
+  it('saves links in a category too, as in a browser, but never outside any folder', async () => {
     const inCategory = await user.post('/vault/links', { url: 'https://a.com', title: 'A', folderId: design.id })
     const withoutFolder = await user.post('/vault/links', { url: 'https://a.com', title: 'A' })
 
-    expect(inCategory.status).toBe(400)
+    expect(inCategory.status).toBe(201)
+    expect(await listLinkTitles(`?folder=${design.id}`)).toEqual(['A'])
     expect(withoutFolder.status).toBe(400)
   })
 
@@ -284,14 +282,14 @@ describe('vault links', () => {
     expect(await listLinkTitles(`?folder=${icons.id}`)).toEqual(['Lucide', 'Phosphor'])
   })
 
-  it('rejects unknown folders and categories as destination', async () => {
+  it('moves links into categories, and rejects unknown folders as destination', async () => {
     const link = await createLink({ url: 'https://fontshare.com', title: 'Fontshare' })
     const unknownId = crypto.randomUUID()
 
     expect((await user.patch(`/vault/links/${link.id}`, { folderId: unknownId })).status).toBe(400)
-    expect((await user.patch(`/vault/links/${link.id}`, { folderId: design.id })).status).toBe(400)
     expect((await user.post('/vault/move', { linkIds: [link.id], folderId: unknownId })).status).toBe(400)
-    expect((await user.post('/vault/move', { linkIds: [link.id], folderId: design.id })).status).toBe(400)
+    expect((await user.patch(`/vault/links/${link.id}`, { folderId: design.id })).status).toBe(200)
+    expect(await listLinkTitles(`?folder=${design.id}`)).toEqual(['Fontshare'])
   })
 
   it('deletes a link with the tags left unused', async () => {
@@ -342,7 +340,7 @@ describe('vault tray: moving and deleting what was picked', () => {
     ])
   })
 
-  it('makes picked folders without links categories, but never links', async () => {
+  it('makes picked folders categories, with their links, but never leaves links loose in the Vault', async () => {
     const serif = await createFolder('Serif', typography.id)
     const link = await createLink({ url: 'https://klim.co.nz', title: 'Klim', folderId: serif.id })
 
@@ -352,7 +350,8 @@ describe('vault tray: moving and deleting what was picked', () => {
       { id: serif.id, parentId: typography.id },
       { id: typography.id, parentId: null },
     ])
-    expect((await user.post('/vault/move', { folderIds: [serif.id], folderId: null })).status).toBe(400)
+    expect((await user.post('/vault/move', { folderIds: [serif.id], folderId: null })).status).toBe(204)
+    expect(await listLinkTitles(`?folder=${serif.id}`)).toEqual(['Klim'])
     expect((await user.post('/vault/move', { linkIds: [link.id], folderId: null })).status).toBe(400)
   })
 
@@ -365,12 +364,12 @@ describe('vault tray: moving and deleting what was picked', () => {
 
     // Typography cannot go inside its own subfolder, so Games stays too.
     const intoItself = await user.post('/vault/move', { folderIds: [games.id, typography.id], folderId: serif.id })
-    // Links cannot go in a category, so the folder stays too.
-    const linkInCategory = await user.post('/vault/move', { folderIds: [serif.id], linkIds: [link.id], folderId: leisure.id })
+    // Links cannot be loose in the Vault, so the folder stays too.
+    const looseLink = await user.post('/vault/move', { folderIds: [serif.id], linkIds: [link.id], folderId: null })
     const withUnknown = await user.post('/vault/move', { linkIds: [link.id, crypto.randomUUID()], folderId: serif.id })
 
     expect(intoItself.status).toBe(400)
-    expect(linkInCategory.status).toBe(400)
+    expect(looseLink.status).toBe(400)
     expect(withUnknown.status).toBe(404)
     expect(await (await user.get('/vault/folders')).json()).toEqual(everythingBefore)
     expect(await listLinkTitles(`?folder=${typography.id}`)).toEqual(['Klim'])
