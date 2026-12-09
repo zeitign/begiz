@@ -8,6 +8,7 @@ import { requireAuth, type AuthEnv } from './auth.ts'
 import { env } from './env.ts'
 import { collectionsRoutes } from './routes/collections.ts'
 import { tagsRoutes } from './routes/tags.ts'
+import { vaultExportRoutes } from './routes/vault-export.ts'
 import { vaultFoldersRoutes } from './routes/vault-folders.ts'
 import { vaultImportRoutes } from './routes/vault-import.ts'
 import { vaultLinksRoutes } from './routes/vault-links.ts'
@@ -28,6 +29,7 @@ const api = new Hono<AuthEnv>()
   .route('/vault/preferences', vaultPreferencesRoutes)
   .route('/vault/tags', vaultTagsRoutes)
   .route('/vault/import', vaultImportRoutes)
+  .route('/vault/export', vaultExportRoutes)
   .route('/vault', vaultSelectionRoutes)
 
 /** Used by the front (Hono's hc client) to get typed routes. */

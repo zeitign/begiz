@@ -20,6 +20,7 @@ import VaultList from '../components/VaultList.vue'
 import VaultNewCategoryCard from '../components/VaultNewCategoryCard.vue'
 import VaultTileGrid, { type PlacedCell, type VaultTile } from '../components/VaultTileGrid.vue'
 import { errorMessage } from '../lib/api'
+import { downloadBookmarks } from '../lib/downloadBookmarks'
 import {
   useInvalidateVault,
   usePlaceVaultTiles,
@@ -95,6 +96,20 @@ const hasDirection = computed(() => offersDirection(shownOrder.value))
 const saveVaultPreferences = useSaveVaultPreferences()
 const placeVaultTiles = usePlaceVaultTiles()
 const orderError = ref('')
+const isExporting = ref(false)
+const exportError = ref('')
+
+async function exportBookmarks() {
+  isExporting.value = true
+  exportError.value = ''
+  try {
+    await downloadBookmarks()
+  } catch (error) {
+    exportError.value = errorMessage(error)
+  } finally {
+    isExporting.value = false
+  }
+}
 
 async function savePreferences(changes: Partial<VaultPreferences>) {
   orderError.value = ''
@@ -279,12 +294,22 @@ async function showCreatedCategory(categoryId: string) {
             </button>
           </div>
           <RouterLink :to="{ name: 'vault-import' }" class="vault-filter-link">Import</RouterLink>
+          <button
+            type="button"
+            class="vault-filter-link"
+            title="Download every bookmark, and the mosaic, as a file any browser can import"
+            :disabled="isExporting"
+            @click="exportBookmarks"
+          >
+            {{ isExporting ? 'Exporting…' : 'Export' }}
+          </button>
           <p class="filter-count">{{ categoryCountLabel }}</p>
         </div>
         <span class="filter-stripes" aria-hidden="true"></span>
       </div>
     </div>
     <p v-if="orderError" class="error">{{ orderError }}</p>
+    <p v-if="exportError" class="error">{{ exportError }}</p>
 
     <p v-if="loadError" class="error">{{ loadError.message }}</p>
     <p v-else-if="isPending">Loading…</p>

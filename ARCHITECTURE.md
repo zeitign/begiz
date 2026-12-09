@@ -107,6 +107,7 @@ Todas las rutas van bajo `/api` y exigen sesión.
 | POST | `/vault/delete` | Borrar lo que hay en la bandeja: `{ folderIds, linkIds }`, los folders con todo su contenido. Todo o nada |
 | PUT | `/vault/folders/:id/position` | Mover un folder entre sus hermanos en el orden propio de la lista: `{ afterFolderId }` (o `null` para ponerlo el primero; tiene que ser un hermano) |
 | PUT | `/vault/links/:id/position` | Mover un enlace dentro de su folder en el orden propio de la lista: `{ afterLinkId }` (o `null`) |
+| GET | `/vault/export` | El archivo de marcadores (HTML de Netscape) con todo el Vault y una carpeta `Mosaic` con las webs del mosaico; el front lo descarga con la fecha del día |
 | PUT | `/vault/folders/grid` | Colocar a mano los cuadros de una rejilla: `{ cells: [{ folderId, gridCell }] }`, todos del mismo nivel y sin repetir casilla |
 | GET / PUT | `/vault/preferences` | Orden y vista del Vault: `{ order: random \| name \| date \| custom, direction, view: tiles \| list }`. Sin guardar, por nombre y en tapiz (`view`, migración `0008`) |
 | GET | `/vault/tags` | Tags del Vault en uso con contador |
@@ -280,7 +281,7 @@ Todas las rutas van bajo `/api` y exigen sesión.
 | Diseño | Diseño visual de la plataforma. Hecho: cabecera de celdas con la pestaña activa invertida y mosaico a pantalla completa (hasta cinco tarjetas por fila según el ancho, barra de filtros en celdas, acciones View, Edit y Open), todo en Geist Mono (PR #9, 26-oct-2026). Falta: revisar el resto de páginas y definir la paleta | **Aparcada** (2-nov-2026) hasta ver cómo funciona la división entre Mosaic y Vault |
 | Collections | Una columna por colección con su portada y una página por colección, que sustituye al filtro oculto del mosaico | Hecha; renombrar y borrar validados con el Supabase real (17-nov-2026) |
 | Vault | Segundo espacio para guardar marcadores en folders anidados, con selección múltiple y buscador (ver «Vault») | **En curso**: API, tests y front hechos (17-nov-2026): rejilla dispersa de folders que se despliegan, con iconos de Phosphor (fill). Falta validarlo con datos reales y la selección múltiple para mover enlaces |
-| Vault anidado | Plan del 20-nov-2026 (parte 06 del PDF, ver «Vault anidado»). A · anidado en la API · B · vista de lista · C · tercer nivel en el tapiz · D · herramientas (seleccionar, mover, borrar) · E · importar · F · exportar | **En curso**: A, B y C hechas (24-nov-2026); D hecha (25-nov-2026); E en curso (API hecha el 1-dic-2026) |
+| Vault anidado | Plan del 20-nov-2026 (parte 06 del PDF, ver «Vault anidado»). A · anidado en la API · B · vista de lista · C · tercer nivel en el tapiz · D · herramientas (seleccionar, mover, borrar) · E · importar · F · exportar | **En curso**: A, B y C hechas (24-nov-2026); D hecha (25-nov-2026); E hecha (PR #29, 9-dic-2026); F en curso (9-dic-2026) |
 | 2 · Captura | Pantallazo automático al guardar en Mosaic. Planteamiento aprobado el 2-nov-2026: un servicio externo de capturas en lugar de un contenedor con Chromium (parte 05 del PDF). Las webs actuales no cambian | Sin fecha |
 | 3 · Extensión | Extensión de navegador (WXT + Vue) usando la misma API | Planificada |
 | 4 · Componentes | RF-F1: guardar componentes concretos (tabla `components` que apunta a `webs`) | Futuro |
@@ -363,6 +364,15 @@ nombre (`Design / Fonts`) se descartó.
   el front los quita antes de enviar el archivo, y el límite de 5 MB cuenta lo que queda.
   API: `POST /api/vault/import/preview` y `POST /api/vault/import` (`lib/bookmarks-file.ts` lee el
   archivo por el orden de `<DL>`, `<H3>` y `<A>`, porque un analizador HTML anida mal este formato).
+- **Exportar** (fase F, 9-dic-2026; plan D de `docs/begiz-marcadores.pdf`): `Export`, al lado de
+  `Import`, descarga `begiz-bookmarks-AAAA-MM-DD.html` con la fecha de la usuaria, sin pantalla
+  intermedia. Cada categoría sale como una carpeta normal, sin marca de barra, con sus enlaces primero y
+  luego sus folders, en el orden propio de la lista; cada enlace lleva su fecha (`ADD_DATE`,
+  `LAST_MODIFIED`), su favicon (`ICON_URI`) y sus tags (`TAGS`, que solo lee Firefox). Al final va la
+  carpeta `Mosaic`, con las webs en el orden del mosaico y sus tags, sin imágenes ni colecciones; no
+  sale si el mosaico está vacío. Lo exportado vuelve a entrar igual por la importación (hay un test que
+  lo comprueba). API: `GET /api/vault/export` (`lib/vault-export.ts`); como pide la sesión, el front
+  lo pide y se lo pasa al navegador como archivo (`lib/downloadBookmarks.ts`).
 - **Sangría** (fase C): pequeña y con tope de 3–4 niveles en el tapiz; más abajo, la ruta
   (`… › Serif`) o entrar en la carpeta, que pasa a ocupar el tapiz con migas para volver. Sin límite
   de niveles en los datos (decidido el 24-nov-2026).
