@@ -49,7 +49,7 @@ code {
 }
 
 .cover-top {
-  padding: 14mm 12mm 12mm;
+  padding: 10mm 12mm 8mm;
 }
 
 .cover-kicker {
@@ -59,7 +59,7 @@ code {
 }
 
 .cover-title {
-  margin: 10mm 0 2mm;
+  margin: 6mm 0 2mm;
   font: 700 64pt/0.9 var(--mono);
   letter-spacing: -0.03em;
   text-transform: uppercase;
@@ -92,11 +92,11 @@ code {
 }
 
 .cover-part-body {
-  padding: 2mm 8mm;
+  padding: 1.5mm 8mm;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2mm;
+  gap: 1mm;
 }
 
 .cover-part-name {
@@ -354,7 +354,7 @@ pre {
 
 <section class="cover">
   <div class="cover-top">
-    <div class="cover-kicker">Documento de proyecto · 29 sep – 20 nov 2026</div>
+    <div class="cover-kicker">Documento de proyecto · 29 sep – 10 dic 2026</div>
     <div class="cover-title">Begiz</div>
     <div class="cover-subtitle">App personal para guardar webs de inspiración. Requisitos, plan de arquitectura, procesos, despliegue y hoja de ruta, en un solo documento.</div>
   </div>
@@ -405,6 +405,14 @@ pre {
         <div class="cover-part-meta">Plan del Vault · 20 nov 2026</div>
         <div class="cover-part-name">Vault anidado</div>
         <div class="cover-part-sections">Resumen · Reglas del Vault anidado · Pantallas y requisitos · Importar y exportar · Orden de trabajo · Para más adelante</div>
+      </div>
+    </div>
+    <div class="cover-part">
+      <div class="cover-part-number">07</div>
+      <div class="cover-part-body">
+        <div class="cover-part-meta">Cierre del Vault · 10 dic 2026</div>
+        <div class="cover-part-name">Cierre del Vault</div>
+        <div class="cover-part-sections">Resumen · Lo hecho · Cambios respecto al plan · Para más adelante · Siguiente</div>
       </div>
     </div>
   </div>
@@ -1233,6 +1241,63 @@ pre {
   <tr><td class="key">Orden propio en el Vault</td><td>Ordenar enlaces y folders arrastrándolos y, al importar, conservar el orden del navegador.</td><td>20 nov 2026</td></tr>
 </table>
 <p class="quiet">Descartado: aplanar las carpetas importadas en dos niveles con la ruta en el nombre (propuesta del lienzo, 20 nov 2026). Estado al día y detalle técnico: <code>ARCHITECTURE.md</code>.</p>
+
+
+<header class="part">
+  <div class="part-kicker"><span>Parte 07</span><span>Cierre del Vault · 10 dic 2026</span></div>
+  <h1>El Vault, terminado</h1>
+  <p class="part-subtitle">Las seis fases del plan de la parte 06 están hechas y publicadas. Toca retomar el diseño.</p>
+</header>
+
+<h2 class="first"><span class="number">01</span>Resumen</h2>
+<p>Entre el 24 de noviembre y el 10 de diciembre se cerraron las fases A a F de la parte 06: el Vault admite carpetas a cualquier profundidad, tiene tres vistas, herramientas para seleccionar, mover y borrar, y sabe importar y exportar marcadores del navegador. Con esto se cumple el orden de la parte 05: Vault, importar, exportar y, ahora, retomar el rediseño.</p>
+<div class="note">
+  <span class="note-label">Cierra</span>
+  <p>Esta parte cierra el plan de la parte 06. Donde lo construido difiere de lo planeado, vale lo que se cuenta aquí. Las partes 05 y 06 se quedan como estaban, como registro de lo que se planeó.</p>
+</div>
+
+<h2><span class="number">02</span>Lo hecho</h2>
+<table>
+  <thead><tr><th style="width:7%">#</th><th style="width:30%">Trabajo</th><th>Entrega</th><th style="width:15%">Estado</th></tr></thead>
+  <tr><td class="key">A–C</td><td>Anidado, vista de lista y tercer nivel</td><td>PR #26, 25 nov. Niveles sin límite y reglas en la API; vista de lista; en el tapiz, los niveles se apilan.</td><td><span class="tag solid">Hecho</span></td></tr>
+  <tr><td class="key">D</td><td>Herramientas</td><td>PR #27 y #28, 25 nov. Seleccionar, mover y borrar varios en la lista; el árbol de carpetas al guardar un enlace.</td><td><span class="tag solid">Hecho</span></td></tr>
+  <tr><td class="key">E</td><td>Importar</td><td>PR #29, 10 dic. Pantalla de importación y una tercera vista, Desk, para ordenar lo importado.</td><td><span class="tag solid">Hecho</span></td></tr>
+  <tr><td class="key">F</td><td>Exportar</td><td>PR #30, 10 dic. Un archivo de marcadores con el Vault y el mosaico, probado en Firefox y en Edge.</td><td><span class="tag solid">Hecho</span></td></tr>
+</table>
+<p>No hubo que cambiar las tablas de la base de datos para anidar; las migraciones de estas fases son la 0008 (vista elegida) y la 0009 (orden propio), ya aplicadas en producción.</p>
+
+<h2><span class="number">03</span>Cambios respecto al plan</h2>
+<table>
+  <thead><tr><th style="width:24%">Tema</th><th>Plan (parte 06)</th><th>Cómo quedó</th></tr></thead>
+  <tr><td class="key">Categorías</td><td>Solo contienen folders.</td><td>También pueden tener enlaces propios, como una carpeta del navegador (4 dic).</td></tr>
+  <tr><td class="key">Tercer nivel</td><td>Cuadros pequeños a la derecha y enlaces con sangría.</td><td>«Pila»: cada nivel abierto se pone debajo y los de arriba se encogen, así que el más hondo siempre tiene el sitio.</td></tr>
+  <tr><td class="key">Seleccionar</td><td>Una barra de acciones sobre la lista.</td><td>Un botón <code>Select</code> y una bandeja flotante con lo cogido, que sigue ahí al cambiar de carpeta. Desk añade una forma rápida de repartir muchos enlaces.</td></tr>
+  <tr><td class="key">Dónde entra lo importado</td><td>Una categoría nueva, «Imported 20 Nov», con todo el árbol.</td><td>Se marcan las carpetas que serán categorías y solo entra lo marcado. Cada marca va a una categoría nueva o se une a una existente, propuesta si el nombre coincide sin contar mayúsculas, tildes ni signos.</td></tr>
+  <tr><td class="key">Enlaces sueltos</td><td>A un folder «Unsorted».</td><td>Se pueden marcar aparte, como la categoría «Loose links».</td></tr>
+  <tr><td class="key">Orden</td><td>Por nombre; el del navegador se pierde.</td><td>Orden propio arrastrando (24 nov), y al importar se conserva el orden del archivo.</td></tr>
+  <tr><td class="key">Favicons al importar</td><td>Sin favicon, con la inicial.</td><td>Se usa el favicon si el archivo trae su dirección.</td></tr>
+  <tr><td class="key">Exportar</td><td><code>begiz-bookmarks.html</code>.</td><td>Con la fecha en el nombre, sin marcar ninguna categoría como barra (plan D de <code>docs/begiz-marcadores.pdf</code>). No habrá función de barra de marcadores.</td></tr>
+</table>
+
+<h2><span class="number">04</span>Para más adelante</h2>
+<p>Recoge lo que sigue abierto de las tablas «Mejoras pequeñas» (parte 05) y «Para más adelante» (parte 06). «Mover varios enlaces del Vault» y «Orden propio en el Vault» ya están hechos.</p>
+<table>
+  <thead><tr><th style="width:30%">Idea</th><th>Descripción</th><th style="width:15%">Anotada</th></tr></thead>
+  <tr><td class="key">Herramientas en el tapiz</td><td>Seleccionar, mover y borrar también desde la vista principal.</td><td>20 nov 2026</td></tr>
+  <tr><td class="key">Niveles profundos</td><td>Revisar cómo se ven muchos niveles si llega a dar problemas.</td><td>20 nov 2026</td></tr>
+  <tr><td class="key">Carpeta «Mosaic» en el Vault</td><td>Que las webs del mosaico aparezcan también en una carpeta fija del Vault. Por decidir: si es categoría o folder, si se puede tocar desde el Vault y si sigue los cambios del mosaico.</td><td>25 nov 2026</td></tr>
+  <tr><td class="key">Colecciones desde Collections</td><td>Crear y borrar colecciones desde su pantalla, y renombrarlas sin la ventana del navegador.</td><td>17 nov 2026</td></tr>
+</table>
+
+<h2><span class="number">05</span>Siguiente</h2>
+<table>
+  <thead><tr><th style="width:7%">#</th><th style="width:30%">Trabajo</th><th>Motivo</th><th style="width:15%">Estado</th></tr></thead>
+  <tr><td class="key">1</td><td>Rediseñar la cabecera</td><td>La de islas actual no convence, y ahora tiene que servir para Mosaic y para Vault.</td><td><span class="tag solid">Siguiente</span></td></tr>
+  <tr><td class="key">2</td><td>Sistema de diseño</td><td>Recoger las reglas que ya se repiten en toda la app para no corregirlas en cada propuesta.</td><td><span class="tag">Planificado</span></td></tr>
+  <tr><td class="key">3</td><td>Páginas con estilo provisional</td><td>Pasarlas al estilo actual.</td><td><span class="tag">Planificado</span></td></tr>
+  <tr><td class="key">—</td><td>Pantallazo automático</td><td>Planteamiento aprobado en la parte 05.</td><td><span class="tag dashed">Sin fecha</span></td></tr>
+</table>
+<p class="quiet">Estado al día y detalle técnico: <code>ARCHITECTURE.md</code>.</p>
 
 </body>
 </html>

@@ -2,7 +2,8 @@
 
 App personal para guardar webs de inspiración: enlace, título propio, imagen, notas, tags y colecciones.
 Requisitos, plan de arquitectura inicial, explicación de los procesos (instantánea del 1-oct-2026) y
-plan de despliegue (14-oct-2026) y hoja de ruta de producto (2-nov-2026) en `begiz-proyecto.pdf`, que se genera desde `docs/begiz-proyecto/`.
+plan de despliegue (14-oct-2026), hoja de ruta de producto (2-nov-2026), plan del Vault anidado
+(20-nov-2026) y su cierre (10-dic-2026) en `begiz-proyecto.pdf`, que se genera desde `docs/begiz-proyecto/`.
 
 ## Decisiones
 
@@ -278,17 +279,17 @@ Todas las rutas van bajo `/api` y exigen sesión.
 | Arranque y errores | Arranque sin pantalla en blanco, pantalla de carga y página de error única (PR #3) | Hecha (14-oct-2026) |
 | Login | Login con el mismo estilo que la página de error y errores claros (PR #4) | Hecha (14-oct-2026) |
 | Despliegue gratuito | Publicar la app sin coste para usarla la usuaria y su compañera (ver «Despliegue») | Hecha (15-oct-2026): https://begiz.onrender.com |
-| Diseño | Diseño visual de la plataforma. Hecho: cabecera de celdas con la pestaña activa invertida y mosaico a pantalla completa (hasta cinco tarjetas por fila según el ancho, barra de filtros en celdas, acciones View, Edit y Open), todo en Geist Mono (PR #9, 26-oct-2026). Falta: revisar el resto de páginas y definir la paleta | **Aparcada** (2-nov-2026) hasta ver cómo funciona la división entre Mosaic y Vault |
+| Diseño | Diseño visual de la plataforma. Hecho: cabecera de celdas con la pestaña activa invertida y mosaico a pantalla completa (hasta cinco tarjetas por fila según el ancho, barra de filtros en celdas, acciones View, Edit y Open), todo en Geist Mono (PR #9, 26-oct-2026). Falta: revisar el resto de páginas | Paleta hecha (PR #23, 20-nov-2026). **Siguiente** (10-dic-2026): rediseñar la cabecera, después recoger un sistema de diseño y pasar al estilo actual las páginas que siguen con el provisional |
 | Collections | Una columna por colección con su portada y una página por colección, que sustituye al filtro oculto del mosaico | Hecha; renombrar y borrar validados con el Supabase real (17-nov-2026) |
-| Vault | Segundo espacio para guardar marcadores en folders anidados, con selección múltiple y buscador (ver «Vault») | **En curso**: API, tests y front hechos (17-nov-2026): rejilla dispersa de folders que se despliegan, con iconos de Phosphor (fill). Falta validarlo con datos reales y la selección múltiple para mover enlaces |
-| Vault anidado | Plan del 20-nov-2026 (parte 06 del PDF, ver «Vault anidado»). A · anidado en la API · B · vista de lista · C · tercer nivel en el tapiz · D · herramientas (seleccionar, mover, borrar) · E · importar · F · exportar | **En curso**: A, B y C hechas (24-nov-2026); D hecha (25-nov-2026); E hecha (PR #29, 9-dic-2026); F en curso (9-dic-2026) |
+| Vault | Segundo espacio para guardar marcadores en folders anidados, con selección múltiple y buscador (ver «Vault») | Hecha: API, tests y front (17-nov-2026, PR #21), rejilla dispersa de categorías con iconos de Phosphor (fill); anidado, selección múltiple, importar y exportar con el plan «Vault anidado» |
+| Vault anidado | Plan del 20-nov-2026 (parte 06 del PDF, ver «Vault anidado»). A · anidado en la API · B · vista de lista · C · tercer nivel en el tapiz · D · herramientas (seleccionar, mover, borrar) · E · importar · F · exportar | Hecha: A, B y C (PR #26, 25-nov-2026); D (PR #27 y #28, 25-nov-2026); E (PR #29, 10-dic-2026); F (PR #30, 10-dic-2026). Cierre y cambios respecto al plan en la parte 07 del PDF |
 | 2 · Captura | Pantallazo automático al guardar en Mosaic. Planteamiento aprobado el 2-nov-2026: un servicio externo de capturas en lugar de un contenedor con Chromium (parte 05 del PDF). Las webs actuales no cambian | Sin fecha |
 | 3 · Extensión | Extensión de navegador (WXT + Vue) usando la misma API | Planificada |
 | 4 · Componentes | RF-F1: guardar componentes concretos (tabla `components` que apunta a `webs`) | Futuro |
 | Idiomas | Selector de idioma en la interfaz: inglés (por defecto) y español | Futuro |
 | Vista pública | Que otras personas puedan ver tu mosaico y tus colecciones con un enlace, sin cuenta | Futuro |
 
-### Vault (en curso)
+### Vault
 
 Plan aprobado el 2-nov-2026; requisitos RF-13 a RF-21 en la parte 05 del PDF. Las pantallas pueden
 cambiar al diseñarlas.
@@ -305,7 +306,8 @@ cambiar al diseñarlas.
   Decidido el 4-dic-2026 (`docs/begiz-marcadores.pdf`, plan D): exportar es una copia de seguridad
   para cargar en cualquier navegador, y todo sale como marcadores normales, sin marcar ninguna
   categoría como barra ni como móvil; cada uno los coloca luego en su navegador. Importar no cambia.
-  Antes de cerrar la fase F se prueba el archivo en Zen y en un Chromium.
+  Probado el 10-dic-2026 en perfiles nuevos de Firefox («Menú de marcadores») y Edge («Otros
+  marcadores»): se conservan carpetas, orden y la carpeta `Mosaic` al final; los tags, solo en Firefox.
 
 ### Vault anidado (plan del 20-nov-2026)
 
@@ -319,8 +321,7 @@ nombre (`Design / Fonts`) se descartó.
   de un descendiente se rechaza (bucle). Recuentos totales, incluidos los subfolders. El buscador
   muestra la ruta de cada resultado. Todo se ordena por nombre. No cambia el esquema: `parent_id` ya
   lo permite; cambian las reglas de la API y sus tests. Los recuentos totales y la ruta los calcula el
-  front con el árbol que ya monta (la API sigue dando el `linkCount` propio de cada folder); hasta las
-  fases B y C, el front solo muestra los dos primeros niveles.
+  front con el árbol que ya monta (la API sigue dando el `linkCount` propio de cada folder).
 - **Vista de lista** (RF-23, hecha): alternativa más pequeña al tapiz, un nivel cada vez, elegida
   junto a `Order` y guardada en la cuenta. El tapiz sigue siendo la vista por defecto.
 - **Tercer nivel en el tapiz** (RF-24, hecho con la propuesta «C · Pila» del lienzo,
@@ -332,12 +333,11 @@ nombre (`Design / Fonts`) se descartó.
   sistema pide reducir el movimiento. Ordena tarjetas y enlaces como la lista. Cada nodo del tapiz
   lleva su subárbol completo (`nested`), así que los recuentos de los cuadros y la búsqueda cuentan
   todos los niveles.
-- **Tercer nivel y siguientes** (RF-24): dentro de un folder abierto, sus subfolders salen a la
-  derecha como cuadros más pequeños; al abrir uno, sus enlaces se despliegan debajo con sangría.
-- **Herramientas** (RF-25, solo en la lista de momento): seleccionar enlaces y folders, uno o
-  varios; moverlos arrastrando o eligiendo destino; borrar varios; crear subfolders. Retoma la
-  propuesta de «Move to» sin que la barra desplace la lista. RF-26: el selector de folder de
-  `Save web` muestra el árbol (hecho el 25-nov-2026, con creación de folders y categorías en él).
+- **Herramientas** (RF-25, hechas en la lista; Desk las amplía para ordenar lo importado):
+  seleccionar enlaces y folders, uno o varios; moverlos arrastrando o eligiendo destino; borrar
+  varios; crear subfolders. Retoma la propuesta de «Move to» sin que la barra desplace la lista.
+  RF-26: el selector de folder de `Save web` muestra el árbol (hecho el 25-nov-2026, con creación
+  de folders y categorías en él).
 - **Importar** (revisado el 24-nov-2026, sustituye a la categoría única «Imported <fecha>»): en dos
   tiempos. Antes de importar, la usuaria marca qué carpetas del archivo son categorías (vienen
   marcadas las de debajo de la raíz del navegador, sin «Bookmarks bar»); después, la app la lleva a
@@ -376,8 +376,7 @@ nombre (`Design / Fonts`) se descartó.
 - **Sangría** (fase C): pequeña y con tope de 3–4 niveles en el tapiz; más abajo, la ruta
   (`… › Serif`) o entrar en la carpeta, que pasa a ocupar el tapiz con migas para volver. Sin límite
   de niveles en los datos (decidido el 24-nov-2026).
-- **Para más adelante**: herramientas también en el tapiz; revisar la sangría en niveles profundos;
-  conservar el orden del navegador al importar (el orden propio de la lista ya existe: 24-nov-2026).
+- **Para más adelante**: herramientas también en el tapiz; revisar la sangría en niveles profundos.
 
 ### Arranque y sesión
 
