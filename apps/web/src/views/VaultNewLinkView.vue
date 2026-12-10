@@ -5,11 +5,11 @@ import VaultFolderTree from '../components/VaultFolderTree.vue'
 import VaultNewFolderForm from '../components/VaultNewFolderForm.vue'
 import { api, errorMessage, responseBody } from '../lib/api'
 import { useInvalidateVault, useVaultFolders, useVaultPreferences } from '../lib/queries'
-import { buildNestedVault, folderTrail, trailLabel, type MoveRefusal } from '../lib/vaultTree'
+import { buildNestedVault, folderTrail, trailLabel } from '../lib/vaultTree'
 
 // A framed sheet with three numbered sections: the URL, the title and the folder, chosen in the Vault's
-// tree, where new folders and categories can be made. With no folder to hold links yet, the folder
-// section is a notice that walks through making the first category and its first folder.
+// tree, where new folders and categories can be made. With no category yet, the folder section is a
+// notice that makes the first one.
 const route = useRoute()
 const router = useRouter()
 const invalidateVault = useInvalidateVault()
@@ -18,9 +18,7 @@ const { data: folders, isPending: areFoldersPending } = useVaultFolders()
 const { data: preferences } = useVaultPreferences()
 
 const vault = computed(() => buildNestedVault(folders.value ?? [], []))
-/** Links only go in folders, so a Vault with categories but no folder in them still cannot hold one. */
-const hasLinkFolders = computed(() => vault.value.categories.some((category) => category.subfolders.length > 0))
-const firstCategory = computed(() => vault.value.categories[0])
+const hasCategories = computed(() => vault.value.categories.length > 0)
 
 const url = ref('')
 const title = ref('')
@@ -35,17 +33,17 @@ const chosenTrail = computed(() =>
 const openFolderIds = computed(() =>
   chosenFolderId.value ? folderTrail(chosenFolderId.value, vault.value).map((folder) => folder.id) : [],
 )
-const categoryRefusal = (folderId: string | null): MoveRefusal | null =>
-  folderId === null || vault.value.foldersById.get(folderId)?.parentId === null ? 'noLinks' : null
+/** A link can go in any category or folder. */
+const refuseNoFolder = () => null
 
 function chooseFolder(folderId: string | null) {
   chosenFolderId.value = folderId
   isTreeOpen.value = false
 }
 
-/** A folder just made is where the link goes. */
-function onFolderCreated(folder: { id: string; parentId: string | null }) {
-  if (folder.parentId !== null) chosenFolderId.value = folder.id
+/** A folder or category just made is where the link goes. */
+function onFolderCreated(folder: { id: string }) {
+  chosenFolderId.value = folder.id
 }
 
 function startCategory() {
@@ -53,12 +51,12 @@ function startCategory() {
   folderTree.value?.startCategory()
 }
 
-/** In the empty Vault notice: what is being named, a category or the first folder of one. */
-const emptyVaultStep = ref<'category' | 'folder' | null>(null)
+/** In the empty Vault notice, the first category is being named. */
+const isNamingFirstCategory = ref(false)
 
-/** After the category comes its first folder; once that exists, it is chosen and the tree stays closed. */
-function onFirstFolderCreated(folder: { id: string; parentId: string | null }) {
-  emptyVaultStep.value = folder.parentId === null ? 'folder' : null
+/** The first category is chosen, and the tree stays closed. */
+function onFirstCategoryCreated(folder: { id: string }) {
+  isNamingFirstCategory.value = false
   isTreeOpen.value = false
   onFolderCreated(folder)
 }
@@ -70,6 +68,7 @@ const saveError = ref('')
 function savedLinkPlace(folderId: string) {
   if (preferences.value?.view === 'list') return { in: folderId }
   const parentId = folders.value?.find((folder) => folder.id === folderId)?.parentId
+  if (parentId === null) return { category: folderId }
   const isCategory = folders.value?.some((folder) => folder.id === parentId && folder.parentId === null)
   return parentId && isCategory ? { category: parentId, folder: folderId } : {}
 }
@@ -101,8 +100,8 @@ async function saveLink() {
       </p>
       <div class="save-link-key">
         <span class="save-link-key-heading">How the Vault holds it</span>
-        <p><span class="save-link-number">01</span>Categories group your folders. They hold no links.</p>
-        <p><span class="save-link-number">02</span>Folders hold the links, and more folders if you like.</p>
+        <p><span class="save-link-number">01</span>Categories are the top level. They hold links and folders.</p>
+        <p><span class="save-link-number">02</span>Folders hold links too, and more folders if you like.</p>
         <p><span class="save-link-number">03</span>Hover a folder in the tree and press Add folder to make one inside.</p>
       </div>
     </div>
@@ -130,42 +129,21 @@ async function saveLink() {
           <p class="save-link-indented muted">Loading…</p>
         </template>
 
-        <div v-else-if="!hasLinkFolders" class="save-link-warning" role="status">
+        <div v-else-if="!hasCategories" class="save-link-warning" role="status">
           <span class="save-link-warning-band" aria-hidden="true"></span>
           <div class="save-link-warning-body">
             <span class="save-link-warning-mark" aria-hidden="true">!</span>
             <div class="save-link-warning-text">
-              <template v-if="firstCategory">
-                <p class="save-link-warning-title">Almost there. Now a folder!</p>
-                <p class="save-link-warning-hint">
-                  {{ firstCategory.name }} is ready. Links live in folders, so name the one this link goes in.
-                </p>
-              </template>
-              <template v-else>
-                <p class="save-link-warning-title">Nothing here yet.</p>
-                <p class="save-link-warning-hint">
-                  Links live in folders, and folders live in a category. Start with the category; the folder
-                  comes right after.
-                </p>
-              </template>
+              <p class="save-link-warning-title">Nothing here yet.</p>
+              <p class="save-link-warning-hint">Links live in categories and their folders. Start with a category.</p>
               <VaultNewFolderForm
-                v-if="emptyVaultStep"
-                :parent-id="firstCategory && emptyVaultStep === 'folder' ? firstCategory.id : null"
-                :placeholder="
-                  firstCategory && emptyVaultStep === 'folder' ? `Name a folder in ${firstCategory.name}` : 'Name the category'
-                "
-                @created="onFirstFolderCreated"
-                @cancel="emptyVaultStep = null"
+                v-if="isNamingFirstCategory"
+                :parent-id="null"
+                placeholder="Name the category"
+                @created="onFirstCategoryCreated"
+                @cancel="isNamingFirstCategory = false"
               />
-              <button
-                v-else-if="firstCategory"
-                type="button"
-                class="save-link-warning-action"
-                @click="emptyVaultStep = 'folder'"
-              >
-                + Folder in {{ firstCategory.name }}
-              </button>
-              <button v-else type="button" class="save-link-warning-action" @click="emptyVaultStep = 'category'">
+              <button v-else type="button" class="save-link-warning-action" @click="isNamingFirstCategory = true">
                 + Create one! · New category
               </button>
             </div>
@@ -193,7 +171,7 @@ async function saveLink() {
                 ref="folderTree"
                 class="save-link-tree-list"
                 :vault="vault"
-                :refusal-of="categoryRefusal"
+                :refusal-of="refuseNoFolder"
                 :open-ids="openFolderIds"
                 :chosen-id="chosenFolderId"
                 can-create-folders

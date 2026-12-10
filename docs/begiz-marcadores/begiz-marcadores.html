@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Begiz — marcadores</title>
+<link rel="stylesheet" href="../begiz-proyecto/fonts-local.css">
+<style>
+@page { size: A4; margin: 16mm 16mm 18mm; }
+
+:root {
+  --ink: #000;
+  --paper: #fff;
+  --quiet: #555;
+  --code-background: #ececec;
+  --mono: 'IBM Plex Mono', 'DejaVu Sans Mono', monospace;
+  --sans: 'IBM Plex Sans', 'Liberation Sans', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 9.5pt/1.5 var(--sans);
+}
+
+p { margin: 0 0 8px; }
+strong, b { font-weight: 700; }
+em { font-style: italic; }
+
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--code-background);
+  padding: 0 3px;
+}
+
+/* ---------- Cover ---------- */
+
+.cover {
+  height: 262mm;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ink);
+  break-after: page;
+}
+
+.cover-top {
+  padding: 14mm 12mm 12mm;
+}
+
+.cover-kicker {
+  font: 500 8.5pt var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cover-title {
+  margin: 10mm 0 2mm;
+  font: 700 64pt/0.9 var(--mono);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+
+.cover-subtitle {
+  font: 400 13pt/1.35 var(--sans);
+  max-width: 130mm;
+}
+
+.cover-parts {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.cover-part {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 34mm 1fr;
+  border-top: 1px solid var(--ink);
+}
+
+.cover-part-number {
+  border-right: 1px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 400 34pt var(--mono);
+}
+
+.cover-part-body {
+  padding: 2mm 8mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2mm;
+}
+
+.cover-part-name {
+  font: 700 16pt var(--mono);
+  text-transform: uppercase;
+}
+
+.cover-part-meta {
+  font: 500 8pt var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cover-part-sections {
+  color: var(--quiet);
+  font-size: 8.5pt;
+  line-height: 1.45;
+}
+
+.cover-bottom {
+  border-top: 1px solid var(--ink);
+  padding: 5mm 8mm;
+  display: flex;
+  justify-content: space-between;
+  gap: 8mm;
+  font: 500 7.5pt/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ---------- Part openers ---------- */
+
+.part {
+  break-before: page;
+  border-top: 1px solid var(--ink);
+  padding: 6mm 0 2mm;
+  margin-bottom: 8mm;
+}
+
+.part-kicker {
+  display: flex;
+  justify-content: space-between;
+  font: 500 8pt var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.part h1 {
+  margin: 7mm 0 2mm;
+  font: 700 30pt/1 var(--mono);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.part-subtitle {
+  font-size: 11pt;
+  margin: 0;
+}
+
+/* ---------- Headings ---------- */
+
+h2 {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin: 22px 0 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ink);
+  font: 700 13pt/1.25 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  break-after: avoid;
+}
+
+h2 .number {
+  flex: none;
+  border: 1px solid var(--ink);
+  padding: 0 6px;
+  font-weight: 400;
+}
+
+h2.first { margin-top: 0; }
+
+h3 {
+  margin: 16px 0 6px;
+  padding-left: 8px;
+  border-left: 2px solid var(--ink);
+  font: 700 9.5pt/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  break-after: avoid;
+}
+
+.page-break { break-before: page; }
+
+/* ---------- Tables ---------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--ink);
+  margin: 6px 0 12px;
+  font-size: 8.8pt;
+  line-height: 1.4;
+}
+
+table { break-inside: avoid; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+
+th {
+  border-bottom: 1px solid var(--ink);
+  text-align: left;
+  vertical-align: bottom;
+  padding: 5px 7px;
+  font: 500 7.5pt var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+td {
+  border: 0.5px solid var(--ink);
+  padding: 5px 7px;
+  vertical-align: top;
+}
+
+td.key {
+  font: 700 8.5pt/1.35 var(--mono);
+}
+
+td.number {
+  font-family: var(--mono);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- Tags (priority, status) ---------- */
+
+.tag {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 0.75px solid var(--ink);
+  font: 500 7pt/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.tag.solid { font-weight: 700; }
+.tag.solid::before { content: '■ '; }
+.tag.dashed { border-style: dashed; }
+
+/* ---------- Notes ---------- */
+
+.note {
+  border: 1px solid var(--ink);
+  padding: 9px 12px 10px;
+  margin: 12px 0 14px;
+  break-inside: avoid;
+}
+
+.note.strong {
+  box-shadow: 3px 3px 0 var(--ink);
+  margin-right: 3px;
+}
+
+.note-label {
+  display: inline-block;
+  margin-bottom: 5px;
+  padding: 0 5px;
+  border: 0.75px solid var(--ink);
+  font: 500 7.5pt var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.note-title {
+  display: block;
+  margin-bottom: 3px;
+  font: 700 9.5pt var(--mono);
+}
+
+.note p:last-child { margin-bottom: 0; }
+
+/* ---------- Lists ---------- */
+
+ul, ol { margin: 4px 0 10px; padding-left: 26px; }
+li { margin-bottom: 3px; break-inside: avoid; }
+ol { break-inside: avoid; }
+p:has(+ ol), p:has(+ ul), p:has(+ table) { break-after: avoid; }
+ul { list-style: square; }
+ol li::marker { font-family: var(--mono); font-weight: 700; }
+
+.toc-columns {
+  columns: 2;
+  column-gap: 10mm;
+}
+
+/* ---------- Diagrams ---------- */
+
+pre {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ink);
+  font: 7.6pt/1.45 var(--mono);
+  white-space: pre;
+  overflow: hidden;
+  break-inside: avoid;
+}
+
+.flow {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 8px 0 12px;
+  break-inside: avoid;
+}
+
+.flow-step {
+  flex: 1;
+  border: 1px solid var(--ink);
+  padding: 7px 8px;
+  font-size: 8.5pt;
+  line-height: 1.4;
+}
+
+.flow-step b {
+  display: block;
+  margin-bottom: 3px;
+  font: 700 8pt var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.flow-arrow {
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  font: 700 12pt var(--mono);
+}
+
+.quiet { color: var(--quiet); font-size: 8.5pt; }
+
+.two-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6mm;
+}
+.two-columns > div { break-inside: avoid; }
+
+/* ---------- Plans (this document) ---------- */
+
+.option {
+  border: 1px solid var(--ink);
+  padding: 2px 12px 4px;
+  margin: 0 0 12px;
+  break-inside: avoid;
+}
+
+.option h3 { margin-top: 10px; }
+.option table { margin-bottom: 8px; }
+
+.option.chosen {
+  border-width: 2px;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin-right: 4px;
+  padding-top: 8px;
+}
+
+.option.chosen h3 { margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+
+<section class="cover">
+  <div class="cover-top">
+    <div class="cover-kicker">Fase F · Exportar · 4 dic 2026</div>
+    <div class="cover-title">Marca&shy;dores</div>
+    <div class="cover-subtitle">Cómo guardan los marcadores los navegadores, qué viaja en el archivo y los planes que vimos para exportar desde Begiz. Al final, el plan elegido.</div>
+  </div>
+  <div class="cover-parts">
+    <div class="cover-part">
+      <div class="cover-part-number">01</div>
+      <div class="cover-part-body">
+        <div class="cover-part-name">Los navegadores</div>
+        <div class="cover-part-sections">Tres familias: Chromium, Firefox y Safari · Sus carpetas fijas</div>
+      </div>
+    </div>
+    <div class="cover-part">
+      <div class="cover-part-number">02</div>
+      <div class="cover-part-body">
+        <div class="cover-part-name">El archivo</div>
+        <div class="cover-part-sections">El HTML de marcadores · La marca de la barra · Lo que no viaja</div>
+      </div>
+    </div>
+    <div class="cover-part">
+      <div class="cover-part-number">03</div>
+      <div class="cover-part-body">
+        <div class="cover-part-name">Al importar</div>
+        <div class="cover-part-sections">Qué hace cada familia con la marca y sin ella</div>
+      </div>
+    </div>
+    <div class="cover-part">
+      <div class="cover-part-number">04</div>
+      <div class="cover-part-body">
+        <div class="cover-part-name">Los planes</div>
+        <div class="cover-part-sections">A · Barra al exportar · B · Papeles guardados · C · Solo la barra · D · Todo normal</div>
+      </div>
+    </div>
+    <div class="cover-part">
+      <div class="cover-part-number">05</div>
+      <div class="cover-part-body">
+        <div class="cover-part-meta">■ Elegido</div>
+        <div class="cover-part-name">Plan D · Todo normal</div>
+        <div class="cover-part-sections">Una copia de seguridad para cargar en cualquier navegador · Qué sale · Qué pasa al importarla · Qué queda abierto</div>
+      </div>
+    </div>
+  </div>
+  <div class="cover-bottom">
+    <span>Completa la parte 06 de begiz-proyecto.pdf en lo que toca a exportar.</span>
+    <span>Estado al día: ARCHITECTURE.md</span>
+  </div>
+</section>
+
+<!-- ================= 01 ================= -->
+
+<h2 class="first"><span class="number">01</span>Cómo guardan los marcadores los navegadores</h2>
+<p>Todos tienen unas <strong>carpetas fijas</strong> que no se pueden borrar ni renombrar: la barra, el resto y, a veces, las del móvil. La barra no es una carpeta más: es un sitio especial de la ventana.</p>
+<p>Lo que manda no es el motor con el que se dibujan las páginas, sino de qué navegador parte cada uno: los que salen de Chrome heredan su gestor de marcadores, y los que salen de Firefox, el de Firefox. Por eso se agrupan en tres familias.</p>
+
+<table>
+  <thead><tr><th style="width:22%">Familia</th><th style="width:26%">Navegadores</th><th style="width:26%">Carpetas fijas</th><th>Lo suyo</th></tr></thead>
+  <tbody>
+    <tr><td class="key">Chromium</td><td>Chrome, Edge, Brave, Opera, Vivaldi, Arc</td><td>Barra de marcadores · Otros marcadores · Móvil</td><td>Edge los llama «Favoritos». Opera y Vivaldi añaden el Speed Dial. Arc apenas usa marcadores: tiene espacios y pestañas fijadas.</td></tr>
+    <tr><td class="key">Firefox</td><td>Firefox, Zen, LibreWolf, Floorp, Waterfox</td><td>Barra de herramientas · Menú de marcadores · Otros marcadores · Móvil</td><td>La que mejor conserva el archivo: tags, la barra y «Otros marcadores». Zen esconde la barra y añade Essentials y espacios, que no son marcadores.</td></tr>
+    <tr><td class="key">Safari</td><td>Safari (y parecidos, como Orion)</td><td>Favoritos (su barra) · Menú de marcadores</td><td>Aparte, la Lista de lectura.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 02 ================= -->
+
+<h2><span class="number">02</span>El archivo de marcadores</h2>
+<p>Todos los navegadores importan y exportan el mismo formato: el <strong>HTML de marcadores de Netscape</strong>, el mismo que ya lee la importación de Begiz. Cada carpeta es un <code>&lt;H3&gt;</code> seguido de lo que contiene, y cada enlace es un <code>&lt;A&gt;</code> con su dirección, su título y, si los hay, su fecha y sus tags.</p>
+
+<pre>&lt;DT&gt;&lt;H3 <b>PERSONAL_TOOLBAR_FOLDER="true"</b>&gt;Bookmarks bar&lt;/H3&gt;      ← la barra
+&lt;DL&gt;
+  &lt;DT&gt;&lt;A HREF="https://klim.co.nz/" ADD_DATE="…" TAGS="type"&gt;Klim&lt;/A&gt;
+&lt;/DL&gt;
+&lt;DT&gt;&lt;H3&gt;Design&lt;/H3&gt;                                       ← una carpeta normal
+&lt;DL&gt; … &lt;/DL&gt;</pre>
+
+<ul>
+  <li><strong>La barra</strong> es una carpeta normal con una marca: <code>PERSONAL_TOOLBAR_FOLDER="true"</code>. Es la única señal que existe para ella.</li>
+  <li><strong>«Otros marcadores»</strong> lleva otra marca, <code>UNFILED_BOOKMARKS_FOLDER</code>, que solo usa Firefox.</li>
+  <li><strong>El móvil no tiene marca estándar.</strong> Ningún navegador deja importar a su carpeta del móvil: solo se llena sincronizando desde el teléfono.</li>
+  <li><strong>Lo que no viaja</strong> entre navegadores: el Speed Dial de Opera y Vivaldi, los espacios de Arc, los Essentials de Zen. Solo se conservan dentro del mismo navegador.</li>
+</ul>
+
+<!-- ================= 03 ================= -->
+
+<h2><span class="number">03</span>Qué hace cada familia al importar</h2>
+<table>
+  <thead><tr><th style="width:18%">Familia</th><th style="width:41%">Si el archivo marca una barra</th><th>Si no marca nada</th></tr></thead>
+  <tbody>
+    <tr><td class="key">Firefox</td><td>La reconoce y mete su contenido en su barra.</td><td>Suele ir al «Menú de marcadores», cada carpeta como una carpeta.</td></tr>
+    <tr><td class="key">Chromium</td><td>La respeta sobre todo si tu barra está vacía. Si ya tienes cosas, suele agruparlo todo en una carpeta de importados.</td><td>Suele crear una carpeta «Importados» y meterlo todo dentro.</td></tr>
+    <tr><td class="key">Safari</td><td>No la respeta: lo agrupa en una carpeta de importados.</td><td>Igual, en una carpeta de importados.</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  <span class="note-label">Sin comprobar</span>
+  <p>Este cuadro recoge lo que sabemos de cómo se comportan; no está probado, y los navegadores cambian estos detalles con las versiones. Antes de cerrar la fase F se exporta un archivo de prueba y se importa en Zen y en un Chromium.</p>
+</div>
+
+<!-- ================= 04 ================= -->
+
+<h2><span class="number">04</span>Los planes que vimos</h2>
+<p>Los cuatro dejan igual el modelo de datos de Begiz (categorías por tema, folders dentro y links en cualquiera de ellos) y salen en el mismo archivo. Cambia solo si alguna categoría viaja como barra, o como móvil, y cómo se decide cuál.</p>
+
+<div class="option">
+  <h3>A · Elegir la barra al exportar, sin guardarla</h3>
+  <p>Al exportar sale «Put in the bookmarks bar: — / una categoría». La elegida se escribe con la marca de barra; las demás, como carpetas normales. Viene ya elegida si una categoría se llama como la barra de algún navegador («Bookmarks bar», «Barra de marcadores», «Favorites»…).</p>
+  <table>
+    <tbody>
+      <tr><td class="key" style="width:18%">A favor</td><td>Sin migración. Una importación de Chrome vuelve a su barra sin tocar nada.</td></tr>
+      <tr><td class="key">En contra</td><td>Hay que elegirla cada vez. La marca que trae el archivo al importar se pierde.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="option">
+  <h3>B · Papeles guardados en la categoría: barra y móvil</h3>
+  <p>Una columna nueva, <code>browserRole</code> (<code>toolbar</code>, <code>mobile</code> o nada), solo en categorías y como mucho una de cada por cuenta. Al importar, la carpeta con la marca de barra queda marcada sola, y la del móvil se propone por su nombre. En pantalla, una etiqueta «Bar» o «Mobile» y un selector «Use as» en el panel de la categoría. Al exportar, la barra lleva su marca.</p>
+  <table>
+    <tbody>
+      <tr><td class="key" style="width:18%">A favor</td><td>Begiz recuerda la barra y la detecta al importar. Ida y vuelta sin elegir nada.</td></tr>
+      <tr><td class="key">En contra</td><td>Migración, pantalla nueva y reglas nuevas. El móvil aporta poco: al exportar sale como una carpeta normal, porque ningún navegador importa a su móvil.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="option">
+  <h3>C · Como B, solo con la barra (y el selector de A al exportar)</h3>
+  <p>B sin el móvil. Al exportar, el selector de A con la barra guardada ya elegida, y «—» por defecto si no hay ninguna.</p>
+  <table>
+    <tbody>
+      <tr><td class="key" style="width:18%">A favor</td><td>Lo útil de B sin lo que no viaja. Sirve también sin haber organizado nada antes.</td></tr>
+      <tr><td class="key">En contra</td><td>Sigue necesitando la migración y la etiqueta en pantalla.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="option chosen">
+  <span class="tag solid">Elegido</span>
+  <h3>D · Todo como marcadores normales, sin divisiones</h3>
+  <p>Ninguna categoría es especial. El archivo sale sin marcas, y cada uno coloca después las cosas en su navegador como quiera. Importar sigue como está.</p>
+  <table>
+    <tbody>
+      <tr><td class="key" style="width:18%">A favor</td><td>Lo más simple: sin migración, sin pantallas ni reglas nuevas. Mismo resultado en todos los navegadores. Nada se pierde.</td></tr>
+      <tr><td class="key">En contra</td><td>La barra no se llena sola: si se quiere algo en ella, se arrastra dentro del navegador.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ================= 05 ================= -->
+
+<h2><span class="number">05</span>El plan elegido · D · Todo normal</h2>
+<div class="note strong">
+  <span class="note-label">■ Decisión · 4 dic 2026</span>
+  <p><strong>Exportar es una copia de seguridad de los marcadores</strong>, para cargarla en un navegador u otro. Todo sale como marcadores normales, sin barra ni móvil. Importar se queda como está: cada uno importa como crea.</p>
+</div>
+
+<h3>Qué sale en el archivo</h3>
+<ul>
+  <li><strong>Cada categoría, una carpeta</strong>, con sus links y sus folders dentro, a cualquier profundidad y en el mismo orden que en Begiz. Los links de la propia categoría van dentro de ella, como en un navegador.</li>
+  <li><strong>Cada link</strong> con su dirección, su título, su fecha (<code>ADD_DATE</code>) y sus tags (<code>TAGS</code>, que de momento solo lee Firefox).</li>
+  <li><strong>Ninguna marca</strong> de barra ni de «Otros marcadores».</li>
+  <li><strong>La carpeta <code>Mosaic</code></strong> del plan del 20-nov sigue prevista: una carpeta normal más, con las webs del mosaico y sus tags. Se revisa al empezar la fase F.</li>
+</ul>
+
+<h3>Qué pasa al cargarla en un navegador</h3>
+<div class="flow">
+  <div class="flow-step"><b>Begiz</b>Exportar: un archivo HTML con todas las categorías como carpetas.</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step"><b>Navegador</b>Importar desde HTML: entra todo en el menú o en una carpeta de importados (03).</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step"><b>Tú</b>Si quieres, arrastras una carpeta a la barra, como cualquier marcador.</div>
+</div>
+
+<h3>Importar a Begiz</h3>
+<p>Sin cambios: se elige qué carpetas son categorías y el resto entra dentro de ellas. La barra de un navegador llega como una carpeta con su nombre. Una copia exportada desde Begiz vuelve a entrar con su misma forma.</p>
+
+<h3>Lo que queda abierto</h3>
+<ul>
+  <li><strong>Comprobar el cuadro 03</strong> con una exportación de prueba en Zen y en un Chromium antes de cerrar la fase F.</li>
+  <li><strong>Si un día hace falta la barra</strong>, A o C se pueden añadir encima sin romper nada: solo suman una marca a una carpeta que ya sale.</li>
+</ul>
+
+</body>
+</html>

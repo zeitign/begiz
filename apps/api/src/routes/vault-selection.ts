@@ -7,7 +7,7 @@ import { db } from '../db/client.ts'
 import { vaultFolders, vaultLinks } from '../db/schema.ts'
 import { positionAfterAll } from '../lib/sort-positions.ts'
 import { validate } from '../lib/validate.ts'
-import { assertLinkFolder, assertValidNewParent, deleteUnusedVaultTags, folderLinks, placeLastIn } from '../lib/vault.ts'
+import { assertValidNewParent, deleteUnusedVaultTags, findChosenFolder, folderLinks, placeLastIn } from '../lib/vault.ts'
 
 /** The folder each link lives in, by link id. */
 async function findLinkFolders(userId: string, linkIds: string[]) {
@@ -32,9 +32,9 @@ export const vaultSelectionRoutes = new Hono<AuthEnv>()
     }
     if (linkIds.length > 0) {
       if (destinationId === null) {
-        throw new HTTPException(400, { message: 'Links go in a folder, not among the categories' })
+        throw new HTTPException(400, { message: 'Links go in a folder or a category, not loose in the Vault' })
       }
-      await assertLinkFolder(userId, destinationId)
+      await findChosenFolder(userId, destinationId)
     }
     const folderIdByLinkId = await findLinkFolders(userId, linkIds)
 
@@ -45,7 +45,7 @@ export const vaultSelectionRoutes = new Hono<AuthEnv>()
           .set(await placeLastIn(transaction, userId, destinationId))
           .where(eq(vaultFolders.id, folder.id))
       }
-      // Links were refused above when the destination is the categories.
+      // Links were refused above when the destination is the Vault's root.
       if (destinationId === null) return
       for (const linkId of linkIds.filter((linkId) => folderIdByLinkId.get(linkId) !== destinationId)) {
         await transaction

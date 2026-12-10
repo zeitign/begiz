@@ -4,8 +4,8 @@ import { db, type Transaction } from '../db/client.ts'
 import { vaultFolders, vaultLinks, vaultLinkTags, vaultTags } from '../db/schema.ts'
 import { positionAfterAll, type SortedList } from './sort-positions.ts'
 
-// Categories (folders at the root) hold only folders. Below them, folders nest at any depth and
-// each one can hold links and subfolders at once, as in a browser.
+// Categories are the folders at the root. Folders nest at any depth, and each one, categories
+// included, can hold links and subfolders at once, as in a browser.
 
 /** The folders inside one folder (or the categories, with null), in the list's custom order. */
 export const siblingFolders = (userId: string, parentId: string | null): SortedList => ({
@@ -57,9 +57,8 @@ export async function isWithinFolder(folderId: string, ancestorId: string) {
   return matchCount > 0
 }
 
-/** A folder can go inside any other, except itself or its own subfolders (it would leave the tree).
- * It only becomes a category without links of its own, since categories only hold folders.
- * Returns the folder, with the parent it has now. */
+/** A folder can go inside any other, except itself or its own subfolders (it would leave the tree),
+ * or become a category. Returns the folder, with the parent it has now. */
 export async function assertValidNewParent(userId: string, folderId: string, newParentId: string | null) {
   const [folder] = await db
     .select({ id: vaultFolders.id, parentId: vaultFolders.parentId })
@@ -67,14 +66,7 @@ export async function assertValidNewParent(userId: string, folderId: string, new
     .where(and(eq(vaultFolders.id, folderId), eq(vaultFolders.userId, userId)))
   if (!folder) throw new HTTPException(404, { message: 'Folder not found' })
 
-  if (newParentId === null) {
-    if (await db.$count(vaultLinks, eq(vaultLinks.folderId, folderId))) {
-      throw new HTTPException(400, {
-        message: 'A folder with links cannot become a category',
-      })
-    }
-    return folder
-  }
+  if (newParentId === null) return folder
   await findChosenFolder(userId, newParentId)
   if (await isWithinFolder(newParentId, folderId)) {
     throw new HTTPException(400, {
@@ -91,14 +83,6 @@ export async function placeLastIn(transaction: Transaction, userId: string, pare
     parentId,
     gridCell: null,
     sortPosition: await positionAfterAll(transaction, siblingFolders(userId, parentId)),
-  }
-}
-
-/** Rejects a destination for links that is a category: categories only hold folders. */
-export async function assertLinkFolder(userId: string, folderId: string) {
-  const folder = await findChosenFolder(userId, folderId)
-  if (folder.parentId === null) {
-    throw new HTTPException(400, { message: 'Links go in a folder inside a category, not in the category itself' })
   }
 }
 

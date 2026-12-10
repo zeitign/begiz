@@ -3,10 +3,12 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppSkeleton from './components/AppSkeleton.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
 import ErrorPage from './components/ErrorPage.vue'
 import SpaceNav from './components/SpaceNav.vue'
 import WebInfoWindow from './components/WebInfoWindow.vue'
 import { appError } from './lib/appError'
+import { pendingQuestion } from './lib/confirm'
 import { closeAllInfoWindows, infoWindows } from './lib/infoWindows'
 import { isAuthReady, session, supabase } from './lib/supabase'
 import { nextTheme, theme, toggleTheme } from './lib/theme'
@@ -97,6 +99,15 @@ function signOut() {
       <template v-for="infoWindow in infoWindows" :key="infoWindow.webId">
         <WebInfoWindow v-if="!infoWindow.isMinimized" :info-window="infoWindow" />
       </template>
+      <ConfirmDialog
+        v-if="pendingQuestion"
+        :key="pendingQuestion.id"
+        :question="pendingQuestion.question"
+        :detail="pendingQuestion.detail"
+        :confirm-label="pendingQuestion.confirmLabel"
+        @confirm="pendingQuestion.answer(true)"
+        @cancel="pendingQuestion.answer(false)"
+      />
     </template>
   </template>
 </template>

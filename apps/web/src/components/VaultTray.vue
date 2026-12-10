@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { api, errorMessage, responseBody, type VaultLink } from '../lib/api'
+import { askToConfirm } from '../lib/confirm'
 import { useInvalidateVault } from '../lib/queries'
 import {
+  deleteQuestion,
   folderTrail,
   moveRefusal,
   pluralize,
@@ -25,7 +27,6 @@ const emit = defineEmits<{ done: [message: string] }>()
 
 const invalidateVault = useInvalidateVault()
 const isChoosingPlace = ref(false)
-const isConfirmingDelete = ref(false)
 const isSaving = ref(false)
 const actionError = ref('')
 
@@ -33,7 +34,6 @@ const REFUSAL_REASONS: Record<MoveRefusal, string> = {
   here: 'They already live here',
   itself: 'A folder can’t go inside itself',
   noLinks: 'Links need a folder',
-  hasLinks: 'A category holds no links',
 }
 
 const pickCount = computed(() => picks.value.folderIds.length + picks.value.linkIds.length)
@@ -74,7 +74,6 @@ function unpick(itemId: string) {
     folderIds: picks.value.folderIds.filter((folderId) => folderId !== itemId),
     linkIds: picks.value.linkIds.filter((linkId) => linkId !== itemId),
   }
-  isConfirmingDelete.value = false
 }
 
 const emptyTray = () => (picks.value = { folderIds: [], linkIds: [] })
@@ -84,24 +83,6 @@ const hereRefusal = computed(() => refusalOf(props.currentFolderId))
 const openFolderIds = computed(() =>
   props.currentFolderId ? folderTrail(props.currentFolderId, props.vault).map((folder) => folder.id) : [],
 )
-
-/** What deleting takes with it: everything below the picked folders, counted once when one holds another. */
-const deleteQuestion = computed(() => {
-  const { folderIds, linkIds } = picks.value
-  const pickedFolders = folderIds.flatMap((folderId) => props.vault.foldersById.get(folderId) ?? [])
-  const isInsideAnotherPick = (folderId: string) =>
-    folderTrail(folderId, props.vault)
-      .slice(0, -1)
-      .some((folderAbove) => folderIds.includes(folderAbove.id))
-  const insideCount = pickedFolders
-    .filter((folder) => !isInsideAnotherPick(folder.id))
-    .reduce((total, folder) => total + folder.folderTotal + folder.linkTotal, 0)
-  const parts = [
-    folderIds.length ? pluralize(folderIds.length, 'folder') : '',
-    linkIds.length ? pluralize(linkIds.length, 'link') : '',
-  ].filter(Boolean)
-  return `Delete ${parts.join(' and ')}${insideCount ? `, with ${insideCount} inside` : ''}?`
-})
 
 async function runTrayAction(request: () => Promise<unknown>, doneMessage: string) {
   isSaving.value = true
@@ -117,7 +98,6 @@ async function runTrayAction(request: () => Promise<unknown>, doneMessage: strin
   } finally {
     isSaving.value = false
     isChoosingPlace.value = false
-    isConfirmingDelete.value = false
   }
 }
 
@@ -127,8 +107,15 @@ const moveTo = (destinationId: string | null) =>
     `${pickCountLabel.value} moved to ${placeName(destinationId)}.`,
   )
 
-const deletePicked = () =>
-  runTrayAction(() => responseBody(api.vault.delete.$post({ json: picks.value })), `${pickCountLabel.value} deleted.`)
+async function deletePicked() {
+  const isConfirmed = await askToConfirm({
+    question: deleteQuestion(props.vault, picks.value),
+    detail: 'It cannot be undone.',
+    confirmLabel: 'Delete',
+  })
+  if (!isConfirmed) return
+  await runTrayAction(() => responseBody(api.vault.delete.$post({ json: picks.value })), `${pickCountLabel.value} deleted.`)
+}
 </script>
 
 <template>
@@ -179,35 +166,24 @@ const deletePicked = () =>
           </li>
         </ul>
         <span class="filter-stripes" aria-hidden="true"></span>
-        <template v-if="isConfirmingDelete">
-          <p class="vault-tray-question">{{ deleteQuestion }}</p>
-          <div class="vault-tray-actions">
-            <button type="button" class="vault-tray-action" :disabled="isSaving" @click="deletePicked">
-              {{ isSaving ? 'Deleting…' : 'Delete' }}
-            </button>
-            <button type="button" class="vault-tray-action" @click="isConfirmingDelete = false">Keep</button>
-          </div>
-        </template>
-        <template v-else>
-          <div class="vault-tray-actions">
-            <button type="button" class="vault-tray-action" :disabled="isSaving" @click="isChoosingPlace = true">
-              Move to…
-            </button>
-            <button type="button" class="vault-tray-action" :disabled="isSaving" @click="isConfirmingDelete = true">
-              Delete
-            </button>
-          </div>
-          <div class="vault-tray-actions">
-            <button
-              type="button"
-              class="vault-tray-action"
-              :disabled="isSaving || hereRefusal !== null"
-              @click="moveTo(currentFolderId)"
-            >
-              {{ hereRefusal ? REFUSAL_REASONS[hereRefusal] : `Move here, to ${placeName(currentFolderId)}` }}
-            </button>
-          </div>
-        </template>
+        <div class="vault-tray-actions">
+          <button type="button" class="vault-tray-action" :disabled="isSaving" @click="isChoosingPlace = true">
+            Move to…
+          </button>
+          <button type="button" class="vault-tray-action" :disabled="isSaving" @click="deletePicked">
+            Delete
+          </button>
+        </div>
+        <div class="vault-tray-actions">
+          <button
+            type="button"
+            class="vault-tray-action"
+            :disabled="isSaving || hereRefusal !== null"
+            @click="moveTo(currentFolderId)"
+          >
+            {{ hereRefusal ? REFUSAL_REASONS[hereRefusal] : `Move here, to ${placeName(currentFolderId)}` }}
+          </button>
+        </div>
       </template>
       <p v-if="actionError" class="error vault-tray-error">{{ actionError }}</p>
     </div>

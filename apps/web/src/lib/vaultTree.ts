@@ -1,7 +1,8 @@
 import { vaultOrders, type VaultOrder, type VaultPreferences } from '@webs/shared'
 import type { VaultFolder, VaultLink } from './api'
 
-// Categories (folders at the root) hold folders, and folders hold links and subfolders at any depth.
+// Categories are the folders at the root. Any folder, categories included, holds links and subfolders
+// at any depth.
 // The tiles show the first two levels (buildVaultTree); the list shows every level (buildNestedVault).
 
 export const DEFAULT_FOLDER_ICON = 'folder'
@@ -258,8 +259,8 @@ export type VaultPicks = { folderIds: string[]; linkIds: string[] }
 
 /** Why the picks cannot go into a folder (null = among the categories), following the API's rules:
  * `here` when they all live there already, `itself` for a picked folder or one inside it, `noLinks` for
- * links among the categories or in a category, `hasLinks` for a folder with links becoming a category. */
-export type MoveRefusal = 'here' | 'itself' | 'noLinks' | 'hasLinks'
+ * links among the categories, where they would be loose in the Vault. */
+export type MoveRefusal = 'here' | 'itself' | 'noLinks'
 
 export function moveRefusal(
   vault: NestedVault,
@@ -273,13 +274,26 @@ export function moveRefusal(
     ...pickedLinks.map((link) => link.folderId),
   ]
   if (currentParentIds.every((parentId) => parentId === destinationId)) return 'here'
-  if (destinationId === null) {
-    if (pickedLinks.length) return 'noLinks'
-    const hasOwnLinks = picks.folderIds.some((folderId) => vault.foldersById.get(folderId)?.links.length)
-    return hasOwnLinks ? 'hasLinks' : null
-  }
-  const destinationTrail = folderTrail(destinationId, vault)
-  if (destinationTrail.some((folder) => picks.folderIds.includes(folder.id))) return 'itself'
-  if (pickedLinks.length && destinationTrail.length === 1) return 'noLinks'
+  if (destinationId === null) return pickedLinks.length ? 'noLinks' : null
+  if (folderTrail(destinationId, vault).some((folder) => picks.folderIds.includes(folder.id))) return 'itself'
   return null
+}
+
+/** What deleting the picks takes with it: everything below the picked folders, counted once when one
+ * holds another. */
+export function deleteQuestion(vault: NestedVault, picks: VaultPicks) {
+  const { folderIds, linkIds } = picks
+  const pickedFolders = folderIds.flatMap((folderId) => vault.foldersById.get(folderId) ?? [])
+  const isInsideAnotherPick = (folderId: string) =>
+    folderTrail(folderId, vault)
+      .slice(0, -1)
+      .some((folderAbove) => folderIds.includes(folderAbove.id))
+  const insideCount = pickedFolders
+    .filter((folder) => !isInsideAnotherPick(folder.id))
+    .reduce((total, folder) => total + folder.folderTotal + folder.linkTotal, 0)
+  const parts = [
+    folderIds.length ? pluralize(folderIds.length, 'folder') : '',
+    linkIds.length ? pluralize(linkIds.length, 'link') : '',
+  ].filter(Boolean)
+  return `Delete ${parts.join(' and ')}${insideCount ? `, with ${insideCount} inside` : ''}?`
 }

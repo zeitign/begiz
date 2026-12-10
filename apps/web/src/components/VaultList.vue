@@ -18,6 +18,7 @@ import {
   type NestedFolder,
   type VaultPicks,
 } from '../lib/vaultTree'
+import VaultListCrumbs from './VaultListCrumbs.vue'
 import VaultListLinkRow from './VaultListLinkRow.vue'
 import VaultNewFolderForm from './VaultNewFolderForm.vue'
 import VaultTray from './VaultTray.vue'
@@ -110,8 +111,6 @@ const currentContentsLabel = computed(() => {
   return `${pluralize(categories.length, 'category', 'categories')} · ${contentsLabel(folderTotal, linkTotal)}`
 })
 
-/** Categories only hold folders, so links go in folders below them. */
-const canHoldLinks = computed(() => currentFolder.value !== undefined && currentFolder.value.parentId !== null)
 
 const resultCount = computed(() =>
   searchResults.value ? searchResults.value.folders.length + searchResults.value.links.length : 0,
@@ -122,7 +121,10 @@ function openFolder(folderId: string | null) {
   router.push({ query: folderId ? { in: folderId } : {} })
 }
 
-const parentFolderId = computed(() => trail.value.at(-2)?.id ?? null)
+/** Coming from an import (?imported=), the categories it changed are striped until you move on. */
+const importedCategoryIds = computed(
+  () => new Set(typeof route.query.imported === 'string' ? route.query.imported.split(',') : []),
+)
 
 const isCreatingFolder = ref(false)
 watch(currentFolderId, () => (isCreatingFolder.value = false))
@@ -155,16 +157,19 @@ function pickLink(linkId: string) {
   trayMessage.value = ''
 }
 
-/** A tap on a folder row picks it while selecting, and otherwise opens it (outside the custom order,
- * where the row is held to drag it). */
+/** A tap on a folder row picks it while selecting, and otherwise opens it. Dragging a row in the custom
+ * order is no tap: the browser sends no click after a drag. */
 function onFolderRowClick(folderId: string) {
   if (isSelecting.value) pickFolder(folderId)
-  else if (!isCustomOrder.value) openFolder(folderId)
+  else openFolder(folderId)
 }
 
 const headingMeta = computed(() => {
   if (trayMessage.value) return trayMessage.value
   if (isSelecting.value) return 'Tap rows to pick them. The tray keeps them while you move around.'
+  if (!currentFolder.value && importedCategoryIds.value.size) {
+    return `Imported. The striped ${pluralize(importedCategoryIds.value.size, 'category', 'categories')} changed.`
+  }
   return currentContentsLabel.value
 })
 </script>
@@ -172,43 +177,7 @@ const headingMeta = computed(() => {
 <template>
   <section class="vault-list" :class="{ 'has-tray': hasPicks }" aria-label="Vault list">
     <template v-if="!searchResults">
-      <nav class="vault-list-grid vault-list-crumbs" aria-label="Where you are">
-        <button
-          type="button"
-          class="vault-list-crumb vault-list-up"
-          :disabled="!currentFolder"
-          aria-label="Up one level"
-          @click="openFolder(parentFolderId)"
-        >
-          <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-            <path d="M7 13V1.5M1.5 7 7 1.5 12.5 7" />
-          </svg>
-          Up
-        </button>
-        <ol class="vault-list-trail">
-          <li>
-            <button
-              type="button"
-              class="vault-list-crumb"
-              :aria-current="currentFolder ? undefined : 'location'"
-              @click="openFolder(null)"
-            >
-              Vault
-            </button>
-          </li>
-          <li v-for="folder in trail" :key="folder.id">
-            <span class="vault-list-separator" aria-hidden="true">›</span>
-            <button
-              type="button"
-              class="vault-list-crumb"
-              :aria-current="folder === currentFolder ? 'location' : undefined"
-              @click="openFolder(folder.id)"
-            >
-              {{ folder.name }}
-            </button>
-          </li>
-        </ol>
-      </nav>
+      <VaultListCrumbs :trail="trail" @open="openFolder" />
 
       <header class="vault-list-grid vault-list-header">
         <div class="vault-list-heading">
@@ -220,7 +189,7 @@ const headingMeta = computed(() => {
             {{ currentFolder ? '+ New folder' : '+ New category' }}
           </button>
           <RouterLink
-            v-if="canHoldLinks"
+            v-if="currentFolder"
             :to="{ name: 'vault-new', query: { folder: currentFolder?.id } }"
             class="vault-list-button"
           >
@@ -264,7 +233,7 @@ const headingMeta = computed(() => {
             v-for="folder in orderedFolders"
             :key="folder.id"
             class="vault-list-row vault-list-folder"
-            :class="{ picked: picks.folderIds.includes(folder.id) }"
+            :class="{ picked: picks.folderIds.includes(folder.id), imported: importedCategoryIds.has(folder.id) }"
             @click="onFolderRowClick(folder.id)"
           >
             <span v-if="isSelecting" class="vault-list-check" aria-hidden="true"></span>

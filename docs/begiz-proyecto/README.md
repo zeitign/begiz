@@ -18,3 +18,7 @@ node docs/begiz-proyecto/print.mjs docs/begiz-proyecto/begiz-proyecto.html begiz
 ```
 
 Antes de dar el PDF por bueno, revisar que la portada cabe en una página.
+
+`print.mjs` sirve también para los otros PDF de `docs/`: el pie lleva el título de cada HTML.
+`docs/begiz-marcadores.pdf` sale de `docs/begiz-marcadores/begiz-marcadores.html`, que usa estas
+mismas fuentes.

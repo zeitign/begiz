@@ -62,9 +62,10 @@ vault_preferences user_id, order, direction, view, updated_at (orden y vista del
   `full_key` es la imagen original subida a mano, que puede ser una captura de página completa.
 - Los tags sin webs se borran solos.
 - Filtrar por varios tags devuelve las webs que tienen **alguno** (O).
-- Vault: **folders anidados** (fase A del plan del 20-nov). Las categorías (folders sin `parent_id`)
-  solo contienen folders; por debajo, los folders anidan a cualquier profundidad y cada uno puede
-  tener enlaces y subfolders a la vez. Lo exige la API al crear, editar y mover: un folder no puede
+- Vault: **folders anidados** (fase A del plan del 20-nov). Las categorías son los folders sin `parent_id`;
+  por debajo, los folders anidan a cualquier profundidad, y cada uno, categorías incluidas, puede
+  tener enlaces y subfolders a la vez, como en un navegador (decidido el 4-dic-2026; antes las
+  categorías solo tenían folders). Un enlace nunca queda suelto fuera de un folder. Lo exige la API al crear, editar y mover: un folder no puede
   ir dentro de sí mismo ni de sus subfolders (lo comprueba una consulta recursiva por sus
   antepasados), ni hacerse categoría si tiene enlaces. `folder_id` es obligatorio en la base de datos
   (migración `0006`): no hay enlaces sueltos.
@@ -102,7 +103,7 @@ Todas las rutas van bajo `/api` y exigen sesión.
 | PATCH / DELETE | `/vault/folders/:id` | Renombrar, cambiar el icono o mover (`parentId`: a cualquier folder salvo él mismo o sus subfolders) y borrar con todo su contenido |
 | GET / POST | `/vault/links?folder=&search=` | Enlaces de un folder (sin `folder`, todo el Vault). `search` busca en título y URL. Al crear, `folderId` es obligatorio y tiene que ser un folder, no una categoría |
 | GET / PATCH / DELETE | `/vault/links/:id` | Detalle, edición (incluye tags y folder) y borrado |
-| POST | `/vault/move` | Mover lo que hay en la bandeja de la lista (folders y enlaces juntos) a un folder: `{ folderIds, linkIds, folderId }`; con `folderId: null`, los folders pasan a ser categorías (sin enlaces propios). Todo o nada: si algo no existe o no puede ir ahí, no se mueve nada. Lo que ya está en el destino conserva su sitio; el resto va al final |
+| POST | `/vault/move` | Mover lo que hay en la bandeja de la lista (folders y enlaces juntos) a un folder: `{ folderIds, linkIds, folderId }`; con `folderId: null`, los folders pasan a ser categorías, con sus enlaces (los enlaces no pueden ir ahí: quedarían sueltos). Todo o nada: si algo no existe o no puede ir ahí, no se mueve nada. Lo que ya está en el destino conserva su sitio; el resto va al final |
 | POST | `/vault/delete` | Borrar lo que hay en la bandeja: `{ folderIds, linkIds }`, los folders con todo su contenido. Todo o nada |
 | PUT | `/vault/folders/:id/position` | Mover un folder entre sus hermanos en el orden propio de la lista: `{ afterFolderId }` (o `null` para ponerlo el primero; tiene que ser un hermano) |
 | PUT | `/vault/links/:id/position` | Mover un enlace dentro de su folder en el orden propio de la lista: `{ afterLinkId }` (o `null`) |
@@ -161,7 +162,7 @@ Todas las rutas van bajo `/api` y exigen sesión.
   con los recuentos totales, y debajo, sin etiquetas, primero los folders y después los enlaces.
   Retícula de 12 columnas (nombre 1–8, recuentos o ruta 9–11, acciones 12) y jerarquía por tamaño
   y peso, sin líneas: solo el borde de la tarjeta y los botones `New folder`, `New category` y
-  `New link` (este solo dentro de folders, porque las categorías no tienen enlaces). Buscar lista
+  `New link` (dentro de cualquier categoría o folder). Buscar lista
   coincidencias de todo el Vault con su ruta. Crear un folder es un campo en la propia lista, sin
   icono (se elige luego en el tapiz). Editar y borrar enlaces sale de `lib/useVaultLinkActions.ts`,
   que comparten las filas del tapiz y de la lista; los favicons se ven igual en las dos (32 px, en los colores del tema y con los suyos al pasar el ratón; sin favicon, un bloque relleno con la inicial). Alineación óptica (`lib/opticalAlign.ts`, directiva `v-optical-align`): el título y los nombres de carpeta se desplazan lo que mide el hueco de su primera letra, para que el trazo, y no la caja de la letra, caiga en la línea de la retícula junto a la flecha de `Up`, los recuentos y los favicons. `Order` también ordena la lista (folders,
@@ -185,6 +186,36 @@ Todas las rutas van bajo `/api` y exigen sesión.
   elegir folder al guardar) o con `Move here` al folder abierto, y se borra con una pregunta que
   cuenta lo que hay dentro. Los destinos imposibles salen en gris con el motivo (`moveRefusal` en
   `lib/vaultTree.ts`, las mismas reglas que la API). Mientras se selecciona, arrastrar está apagado.
+- **Desk** (`VaultDesk.vue`, 4-dic-2026): tercera vista del interruptor (`Tiles | List | Desk`), pensada
+  para ordenar muchos enlaces de golpe, como tras importar. Comparte con la lista el folder de la URL
+  (`?in=`), las migas (`VaultListCrumbs.vue`) y `Order`; pasar de una a otra no pierde el sitio. A la
+  izquierda (columnas 1–7), la rama abierta: primero los enlaces propios de cada folder (favicon, título
+  y debajo la dirección) y luego sus subfolders, plegados al empezar y desplegables con la flecha
+  grande de importar (`.vault-fold-toggle`). Las filas llevan las rayas al pasar el ratón y las
+  conservan al cogerlas. No hay botón `Select`: tocar una fila la coge y Shift+clic coge un rango; al
+  pasar el ratón salen la flecha para abrir el enlace y la papelera. A la derecha, fijo y con la sombra
+  rayada de las hojas, el árbol de destinos (`VaultFolderTree.vue`, también plegado al empezar y con las
+  mismas flechas grandes, que comparte con la bandeja y Save web) con un
+  buscador que lista los folders por su ruta y una fila «Vault · as categories»; un clic mueve lo cogido
+  (`POST /vault/move`) y lo movido queda marcado en su sitio nuevo, con el camino desplegado. `Undo`
+  devuelve cada grupo a su folder de antes (una llamada por origen). Se arrastra (`lib/usePointerDrag.ts`):
+  una fila de la izquierda va con el resto de lo cogido si estaba cogida, y un folder de la derecha va
+  solo, a otro folder o a «Vault · as categories»; mientras, el puntero es la mano de agarrar, lleva
+  una ficha del primer elemento (favicon, título y dirección, o el icono de Tiles y el nombre del folder), con la sombra
+  rayada y el número cuando son varios, y debajo dónde caerá; y
+  quedarse un momento sobre un folder plegado lo despliega. El arrastre va con eventos de puntero y no
+  con el drag and drop del navegador, que en Firefox no arranca desde un botón; los folders llevan
+  `data-drop-folder-id`. Borrar sale de la papelera de cada fila, del `Delete` de cada folder de la
+  derecha o de los cogidos, y siempre pregunta antes, con la cuenta (`deleteQuestion` en
+  `lib/vaultTree.ts`) y los nombres, en la ventana de confirmar de toda la app (ver «Confirmar»). Hecho el borrado, un aviso abajo a la derecha
+  (`AppToast.vue`) dice qué se ha borrado y se va solo a los cinco segundos. Un arrastre se cancela con
+  el botón derecho o con Escape: no se mueve nada y no se abre el menú del navegador. La vista se
+  guarda en la cuenta como las otras (`view: 'desk'`, sin migración: la columna es texto).
+- **Confirmar** (`lib/confirm.ts`, `ConfirmDialog.vue`, 4-dic-2026): todo borrado de la app (una web, una
+  colección, un folder, un link, lo cogido en la bandeja o en Desk) pregunta antes en una ventana modal
+  en el color de contraste, invertida respecto a la página, en lugar del `confirm()` gris del
+  navegador. `askToConfirm()` devuelve una promesa con la respuesta, y `App.vue` tiene montada la
+  única ventana (un `<dialog>` nativo: Escape o `Keep` dicen que no, y el foco empieza en `Keep`).
 - **Collections** (`CollectionsView.vue`, `CollectionColumn.vue`): una columna por colección, tan
   alta como deja la ventana y en fila con scroll horizontal. El nombre recorre el marco en
   minúscula, con el título en mayúsculas arriba a la izquierda, y dentro van en círculos las
@@ -249,7 +280,7 @@ Todas las rutas van bajo `/api` y exigen sesión.
 | Diseño | Diseño visual de la plataforma. Hecho: cabecera de celdas con la pestaña activa invertida y mosaico a pantalla completa (hasta cinco tarjetas por fila según el ancho, barra de filtros en celdas, acciones View, Edit y Open), todo en Geist Mono (PR #9, 26-oct-2026). Falta: revisar el resto de páginas y definir la paleta | **Aparcada** (2-nov-2026) hasta ver cómo funciona la división entre Mosaic y Vault |
 | Collections | Una columna por colección con su portada y una página por colección, que sustituye al filtro oculto del mosaico | Hecha; renombrar y borrar validados con el Supabase real (17-nov-2026) |
 | Vault | Segundo espacio para guardar marcadores en folders anidados, con selección múltiple y buscador (ver «Vault») | **En curso**: API, tests y front hechos (17-nov-2026): rejilla dispersa de folders que se despliegan, con iconos de Phosphor (fill). Falta validarlo con datos reales y la selección múltiple para mover enlaces |
-| Vault anidado | Plan del 20-nov-2026 (parte 06 del PDF, ver «Vault anidado»). A · anidado en la API · B · vista de lista · C · tercer nivel en el tapiz · D · herramientas (seleccionar, mover, borrar) · E · importar · F · exportar | **En curso**: A, B y C hechas (24-nov-2026); D hecha (25-nov-2026); siguiente, E |
+| Vault anidado | Plan del 20-nov-2026 (parte 06 del PDF, ver «Vault anidado»). A · anidado en la API · B · vista de lista · C · tercer nivel en el tapiz · D · herramientas (seleccionar, mover, borrar) · E · importar · F · exportar | **En curso**: A, B y C hechas (24-nov-2026); D hecha (25-nov-2026); E en curso (API hecha el 1-dic-2026) |
 | 2 · Captura | Pantallazo automático al guardar en Mosaic. Planteamiento aprobado el 2-nov-2026: un servicio externo de capturas en lugar de un contenedor con Chromium (parte 05 del PDF). Las webs actuales no cambian | Sin fecha |
 | 3 · Extensión | Extensión de navegador (WXT + Vue) usando la misma API | Planificada |
 | 4 · Componentes | RF-F1: guardar componentes concretos (tabla `components` que apunta a `webs`) | Futuro |
@@ -265,11 +296,15 @@ cambiar al diseñarlas.
   «Save web» guarda en el espacio en el que estés, sin preguntar.
 - **Tablas propias** (`vault_folders`, `vault_links` y tags propios), porque casi no comparten nada
   con `webs` y así el mosaico no corre riesgo. Cada folder apunta a su folder madre, sin límite de
-  niveles, y cada enlace está en un solo folder o suelto en la raíz. Necesitan RLS, como todas.
+  niveles, y cada enlace está en un solo folder o categoría, nunca suelto en la raíz. Necesitan RLS, como todas.
 - **Borrar un folder** borra lo que contiene, tras un aviso con el recuento.
 - **Importar y exportar**: formato HTML de marcadores de Netscape. Importar conserva el árbol y los
   tags, omite los enlaces repetidos y termina con un resumen. Exportar añade una carpeta `Mosaic`
   con los enlaces y tags del mosaico; si se vuelve a importar, entra como un folder más.
+  Decidido el 4-dic-2026 (`docs/begiz-marcadores.pdf`, plan D): exportar es una copia de seguridad
+  para cargar en cualquier navegador, y todo sale como marcadores normales, sin marcar ninguna
+  categoría como barra ni como móvil; cada uno los coloca luego en su navegador. Importar no cambia.
+  Antes de cerrar la fase F se prueba el archivo en Zen y en un Chromium.
 
 ### Vault anidado (plan del 20-nov-2026)
 
@@ -277,7 +312,8 @@ Parte 06 del PDF. El 17-nov el Vault quedó en dos niveles exactos; al preparar 
 que los marcadores del navegador anidan a cualquier profundidad, y aplanarlos con la ruta en el
 nombre (`Design / Fonts`) se descartó.
 
-- **Reglas**: las categorías siguen siendo el primer nivel y solo contienen folders. Los folders, de
+- **Reglas**: las categorías siguen siendo el primer nivel (desde el 4-dic-2026 también con enlaces
+  propios, que el tapiz lista bajo sus folders). Los folders, de
   cualquier nivel, pueden tener enlaces y subfolders a la vez. Mover un folder dentro de sí mismo o
   de un descendiente se rechaza (bucle). Recuentos totales, incluidos los subfolders. El buscador
   muestra la ruta de cada resultado. Todo se ordena por nombre. No cambia el esquema: `parent_id` ya
@@ -308,10 +344,25 @@ nombre (`Design / Fonts`) se descartó.
   siempre. La pantalla de importación solo elige categorías: no hay un segundo organizador. La API
   tiene dos llamadas: vista previa (lee el archivo y devuelve el árbol y los repetidos, sin guardar
   nada) e importar (recibe otra vez el archivo con las elecciones y lo guarda en una transacción;
-  máximo ~5 MB). Los enlaces fuera de carpetas van a «Unsorted».
-  Pendiente para la fase E: qué pasa con lo no marcado (¿categoría «Imported <fecha>» o no se
-  importa?), si una categoría marcada coincide con una existente (¿se juntan?) y si se pueden marcar
-  carpetas anidadas a la vez (`Design` y `Design › Type`).
+  máximo ~5 MB).
+  Decidido el 1-dic-2026 y revisado el 3-dic-2026: solo entra lo marcado (lo no marcado y los enlaces
+  sueltos del archivo se descartan; ya no hay categoría «Imported <fecha>»). Además de carpetas
+  enteras se pueden marcar solo los enlaces propios de una carpeta («Links in Bookmarks bar»), para que
+  sus subcarpetas sigan siendo categorías aparte, y los enlaces fuera de toda carpeta (categoría
+  «Loose links»); cada marca es una categoría con esos enlaces dentro. Solo se marca una
+  carpeta por rama (marcar `Design` trae todo su árbol y desactiva las marcas dentro). Cada carpeta marcada elige destino:
+  categoría nueva o unirse a una existente; viene propuesta la existente cuyo nombre coincide sin
+  contar mayúsculas, tildes, espacios ni signos (`Design.`, `design`, `DESIGN*_*`), y lo que la regla
+  no adivina (`Diseño` y `Design`) se elige a mano. Dentro, las carpetas con el mismo nombre (con la
+  misma regla) se juntan. Los enlaces propios de una carpeta marcada van directamente a su categoría. Repetidos:
+  la dirección ya está en el Vault o sale antes en lo marcado; las direcciones que no son webs
+  (`javascript:`, `place:`) se cuentan aparte. No se crean carpetas que no traen ningún enlace nuevo,
+  así que reimportar el mismo archivo no cambia nada. Se conserva el orden del archivo, los tags de
+  Firefox (`TAGS`) y el favicon si el archivo trae su dirección (`ICON_URI`); no se visitan las páginas
+  ni se guarda la fecha de cada marcador. Firefox y Zen meten cada favicon como imagen (`ICON="data:…"`):
+  el front los quita antes de enviar el archivo, y el límite de 5 MB cuenta lo que queda.
+  API: `POST /api/vault/import/preview` y `POST /api/vault/import` (`lib/bookmarks-file.ts` lee el
+  archivo por el orden de `<DL>`, `<H3>` y `<A>`, porque un analizador HTML anida mal este formato).
 - **Sangría** (fase C): pequeña y con tope de 3–4 niveles en el tapiz; más abajo, la ruta
   (`… › Serif`) o entrar en la carpeta, que pasa a ocupar el tapiz con migas para volver. Sin límite
   de niveles en los datos (decidido el 24-nov-2026).

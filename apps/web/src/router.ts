@@ -35,6 +35,12 @@ export const router = createRouter({
     // Loaded apart, so the mosaic never downloads the Vault and its icon font.
     { path: '/vault', name: 'vault', component: () => import('./views/VaultView.vue'), meta: { space: 'vault' } },
     { path: '/vault/new', name: 'vault-new', component: VaultNewLinkView, meta: { space: 'vault' } },
+    {
+      path: '/vault/import',
+      name: 'vault-import',
+      component: () => import('./views/VaultImportView.vue'),
+      meta: { space: 'vault' },
+    },
   ],
 })
 

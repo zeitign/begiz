@@ -5,9 +5,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { useTileExpansion } from '../lib/useTileExpansion'
 import {
   contentsCountLabel,
+  linkMatches,
+  linkSortKeys,
   nestedMatches,
   pluralize,
   sideColumnWidth,
+  sortByListOrder,
   sortForOrder,
   type CategoryNode,
   type FolderNode,
@@ -16,6 +19,7 @@ import VaultFolderEditor from './VaultFolderEditor.vue'
 import VaultFolderPanel from './VaultFolderPanel.vue'
 import VaultFoldStrip from './VaultFoldStrip.vue'
 import VaultIcon from './VaultIcon.vue'
+import VaultLinkRow from './VaultLinkRow.vue'
 import VaultNewFolderPanel from './VaultNewFolderPanel.vue'
 import VaultPanelBar from './VaultPanelBar.vue'
 import VaultTileGrid, { type PlacedCell, type VaultTile } from './VaultTileGrid.vue'
@@ -65,9 +69,18 @@ const matchingFolderIds = computed(
       props.category.folders.filter((folder) => nestedMatches(folder.nested, props.query)).map((folder) => folder.id),
     ),
 )
+/** The category's own links, listed under its folders, as a browser shows them. */
+const shownLinks = computed(() => {
+  const links = props.category.nested.links
+  const matchingLinks = props.query ? links.filter((link) => linkMatches(link, props.query)) : links
+  return sortByListOrder(matchingLinks, props.preferences, linkSortKeys)
+})
+
 /** Only when it adds something to the card: while searching, or when the category is empty. */
 const introText = computed(() => {
-  if (!props.query) return props.category.folders.length ? '' : 'No folders yet. Create one to save links in it.'
+  if (!props.query) {
+    return props.category.folders.length || props.category.nested.links.length ? '' : 'Nothing here yet.'
+  }
   const matchCount = matchingFolderIds.value.size
   return matchCount ? `${pluralize(matchCount, 'folder')} match “${props.query}”.` : `Nothing matches “${props.query}”.`
 })
@@ -107,6 +120,10 @@ const isFolderOpen = computed(() => folderExpansion.phase.value === 'open' && Bo
  * until the folder's column has closed. */
 const isFolderShown = computed(
   () => ['sliding', 'open', 'collapsing'].includes(folderExpansion.phase.value) && Boolean(openFolder.value),
+)
+/** Under the folders while they show as tiles, not while a folder is open over them. */
+const showsLinks = computed(
+  () => !isEditing.value && !isCreatingFolder.value && folderExpansion.showsTiles.value && shownLinks.value.length > 0,
 )
 const isCategoryFolded = computed(() => isFolderShown.value && foldedColumn.value === 'category')
 const isFolderFolded = computed(() => isFolderOpen.value && foldedColumn.value === 'folder')
@@ -195,6 +212,9 @@ function openCreatedFolder(folderId: string) {
               >
                 New folder
               </button>
+              <RouterLink :to="{ name: 'vault-new', query: { folder: category.id } }" class="vault-panel-button"
+                >New link</RouterLink
+              >
             </div>
             <p v-if="introText" class="vault-panel-note">{{ introText }}</p>
           </div>
@@ -225,6 +245,7 @@ function openCreatedFolder(folderId: string) {
         v-else
         ref="folderGrid"
         class="vault-folder-board"
+        :class="{ 'has-links-below': showsLinks }"
         :tiles="folderTiles"
         :order="preferences.order"
         :matching-tile-ids="query ? matchingFolderIds : null"
@@ -255,6 +276,12 @@ function openCreatedFolder(folderId: string) {
           @deleted="handleFolderDeleted"
         />
       </VaultTileGrid>
+      <section v-if="showsLinks" class="vault-category-links" :aria-label="`Links in ${category.name}`">
+        <p class="vault-stack-label current">Links in {{ category.name }}</p>
+        <ul class="vault-links">
+          <VaultLinkRow v-for="link in shownLinks" :key="link.id" :link="link" />
+        </ul>
+      </section>
     </div>
   </section>
 </template>

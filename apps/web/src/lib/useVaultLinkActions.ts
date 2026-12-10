@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { api, errorMessage, responseBody, type VaultLink } from './api'
+import { askToConfirm } from './confirm'
 import { useInvalidateVault } from './queries'
 
 /** Editing a link's title and URL in place, and deleting it. Shared by the rows of the tiles and the list. */
@@ -38,7 +39,12 @@ export function useVaultLinkActions(link: () => VaultLink) {
   }
 
   async function deleteLink() {
-    if (!confirm(`Delete “${link().title}”?`)) return
+    const isConfirmed = await askToConfirm({
+      question: `Delete “${link().title}”?`,
+      detail: 'It cannot be undone.',
+      confirmLabel: 'Delete',
+    })
+    if (!isConfirmed) return
     actionError.value = ''
     try {
       await responseBody(api.vault.links[':id'].$delete({ param: { id: link().id } }))
