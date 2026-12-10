@@ -1944,8 +1944,9 @@ fieldset {
 }
 
 /* The Vault has a single dropdown, Order, then the view switch, Import and the count. */
+/* Order, the views, Import, Export and the count. */
 .vault-filter-cells {
-  grid-template-columns: 120px auto auto auto;
+  grid-template-columns: 120px auto auto auto auto;
 }
 
 .vault-filter-link {
@@ -1960,11 +1961,24 @@ fieldset {
   text-transform: uppercase;
 }
 
+button.vault-filter-link {
+  border-block: none;
+  border-right: none;
+  background: none;
+  font-family: inherit;
+}
+
 .vault-filter-link:hover,
 .vault-filter-link:focus-visible {
   background: var(--color-text);
   color: var(--color-background);
   outline: none;
+}
+
+button.vault-filter-link:disabled {
+  background: none;
+  color: var(--color-muted);
+  cursor: progress;
 }
 
 /* Tiles | List: two cells, the chosen one inverted, like the direction buttons of Order. */

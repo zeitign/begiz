@@ -15,6 +15,7 @@ import {
   type PageMeta,
 } from '../lib/preview.ts'
 import { escapeLikePattern } from '../lib/escape-like-pattern.ts'
+import { findTagNamesByWebId } from '../lib/web-tags.ts'
 import { validate } from '../lib/validate.ts'
 import { moveAfter, positionBeforeAll } from '../lib/sort-positions.ts'
 import { userWebs, webOrderBy } from '../lib/web-order.ts'
@@ -33,21 +34,6 @@ function toWebCard(web: WebRow, tagNames: string[]) {
     tags: tagNames,
     createdAt: web.createdAt.toISOString(),
   }
-}
-
-async function findTagNamesByWebId(webIds: string[]) {
-  const tagNamesByWebId = new Map<string, string[]>()
-  if (webIds.length === 0) return tagNamesByWebId
-  const rows = await db
-    .select({ webId: webTags.webId, name: tags.name })
-    .from(webTags)
-    .innerJoin(tags, eq(tags.id, webTags.tagId))
-    .where(inArray(webTags.webId, webIds))
-    .orderBy(tags.name)
-  for (const row of rows) {
-    tagNamesByWebId.set(row.webId, [...(tagNamesByWebId.get(row.webId) ?? []), row.name])
-  }
-  return tagNamesByWebId
 }
 
 async function findOwnedWeb(userId: string, webId: string) {
