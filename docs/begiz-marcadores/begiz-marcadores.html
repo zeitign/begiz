@@ -471,14 +471,14 @@ pre {
 <table>
   <thead><tr><th style="width:18%">Familia</th><th style="width:41%">Si el archivo marca una barra</th><th>Si no marca nada</th></tr></thead>
   <tbody>
-    <tr><td class="key">Firefox</td><td>La reconoce y mete su contenido en su barra.</td><td>Suele ir al «Menú de marcadores», cada carpeta como una carpeta.</td></tr>
-    <tr><td class="key">Chromium</td><td>La respeta sobre todo si tu barra está vacía. Si ya tienes cosas, suele agruparlo todo en una carpeta de importados.</td><td>Suele crear una carpeta «Importados» y meterlo todo dentro.</td></tr>
+    <tr><td class="key">Firefox</td><td>La reconoce y mete su contenido en su barra.</td><td><span class="tag solid">Comprobado</span> Va al «Menú de marcadores», cada carpeta como una carpeta, en su orden y con sus tags.</td></tr>
+    <tr><td class="key">Chromium</td><td>La respeta sobre todo si tu barra está vacía. Si ya tienes cosas, suele agruparlo todo en una carpeta de importados.</td><td><span class="tag solid">Comprobado en Edge</span> Van a «Otros marcadores», cada carpeta como una carpeta y en su orden. Chrome puede crear una carpeta «Importados»: sin probar.</td></tr>
     <tr><td class="key">Safari</td><td>No la respeta: lo agrupa en una carpeta de importados.</td><td>Igual, en una carpeta de importados.</td></tr>
   </tbody>
 </table>
 <div class="note">
-  <span class="note-label">Sin comprobar</span>
-  <p>Este cuadro recoge lo que sabemos de cómo se comportan; no está probado, y los navegadores cambian estos detalles con las versiones. Antes de cerrar la fase F se exporta un archivo de prueba y se importa en Zen y en un Chromium.</p>
+  <span class="note-label">Comprobado · 10 dic 2026</span>
+  <p>Se exportó desde Begiz y se importó en un perfil nuevo de Firefox y de Edge. En los dos se conservan las carpetas, sus subcarpetas, el orden y la carpeta <code>Mosaic</code> al final; los tags, solo en Firefox. Lo marcado como comprobado es lo que hace el archivo de Begiz, que no lleva marca de barra. El resto del cuadro, Chrome y Safari siguen sin probar, y los navegadores cambian estos detalles con las versiones.</p>
 </div>
 
 <!-- ================= 04 ================= -->
@@ -561,7 +561,7 @@ pre {
 
 <h3>Lo que queda abierto</h3>
 <ul>
-  <li><strong>Comprobar el cuadro 03</strong> con una exportación de prueba en Zen y en un Chromium antes de cerrar la fase F.</li>
+  <li><strong>Comprobar el cuadro 03</strong> con una exportación de prueba en Zen y en un Chromium antes de cerrar la fase F. <em>Hecho el 10 dic en Firefox y Edge (ver 03).</em></li>
   <li><strong>Si un día hace falta la barra</strong>, A o C se pueden añadir encima sin romper nada: solo suman una marca a una carpeta que ya sale.</li>
 </ul>
 
