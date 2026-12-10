@@ -416,6 +416,14 @@ pre {
         <div class="cover-part-sections">Una copia de seguridad para cargar en cualquier navegador · Qué sale · Qué pasa al importarla · Qué queda abierto</div>
       </div>
     </div>
+    <div class="cover-part">
+      <div class="cover-part-number">06</div>
+      <div class="cover-part-body">
+        <div class="cover-part-meta">Añadida el 10 dic 2026 · Fase F hecha</div>
+        <div class="cover-part-name">Cómo se guardan</div>
+        <div class="cover-part-sections">Las carpetas por dentro en un navegador · En Begiz · De las tablas al archivo · Dónde va el mosaico</div>
+      </div>
+    </div>
   </div>
   <div class="cover-bottom">
     <span>Completa la parte 06 de begiz-proyecto.pdf en lo que toca a exportar.</span>
@@ -556,6 +564,140 @@ pre {
   <li><strong>Comprobar el cuadro 03</strong> con una exportación de prueba en Zen y en un Chromium antes de cerrar la fase F.</li>
   <li><strong>Si un día hace falta la barra</strong>, A o C se pueden añadir encima sin romper nada: solo suman una marca a una carpeta que ya sale.</li>
 </ul>
+
+<!-- ================= 06 ================= -->
+
+<section class="part">
+  <div class="part-kicker"><span>Parte 06</span><span>10 dic 2026 · Fase F hecha</span></div>
+  <h1>Cómo se guardan</h1>
+  <p class="part-subtitle">Cómo guardan las carpetas los navegadores por dentro, cómo las guarda Begiz y qué pasa entre las tablas y el archivo al exportar.</p>
+</section>
+
+<h2 class="first"><span class="number">06.1</span>Las carpetas por dentro en un navegador</h2>
+<p>Cada familia guarda sus marcadores en su propio formato. Hay <strong>dos formas de guardar un árbol</strong>: escribirlo entero, con cada carpeta dentro de la anterior, o guardar una lista de filas en la que cada una dice <strong>quién es su madre</strong>. Chromium y Safari usan la primera; Firefox, la segunda.</p>
+
+<div class="two-columns">
+  <div>
+    <h3>Chromium · un árbol en JSON</h3>
+    <pre>// Archivo «Bookmarks» del perfil
+{ "roots": {
+    "bookmark_bar": {
+      "type": "folder",
+      "children": [
+        { "type": "folder",
+          "name": "Design",
+          "children": [
+            { "type": "url",
+              "name": "Klim",
+              "url": "https://klim.co.nz/" }
+          ] }
+      ] },
+    "other":  { … },
+    "synced": { … } } }</pre>
+    <p class="quiet">Cada carpeta lleva dentro a sus hijas (<code>children</code>). Para mover una carpeta, el navegador reescribe el archivo entero. Safari hace lo mismo en un <code>Bookmarks.plist</code>.</p>
+  </div>
+  <div>
+    <h3>Firefox · filas en una base de datos</h3>
+    <pre>-- places.sqlite, tabla moz_bookmarks
+id  tipo     parent  título
+──  ───────  ──────  ──────────
+ 1  carpeta    —     (raíz)
+ 3  carpeta    1     toolbar
+20  carpeta    3     Design
+21  enlace    20     Klim
+                       │
+                       └→ moz_places
+                          url: klim.co.nz</pre>
+    <p class="quiet">Ninguna fila contiene a otra: cada una apunta a su madre con <code>parent</code>. Mover una carpeta es cambiar un número. Las direcciones van en otra tabla, porque también las usa el historial.</p>
+  </div>
+</div>
+
+<p>Para pasar marcadores de uno a otro, ninguno de estos formatos sirve: todos exportan e importan el <strong>HTML de Netscape</strong> de la sección 02, que es otro árbol escrito entero.</p>
+
+<h2><span class="number">06.2</span>Las carpetas por dentro en Begiz</h2>
+<p>Begiz sigue la forma de Firefox: <strong>filas que apuntan a su madre</strong>, en Postgres. Es la forma estándar de guardar un árbol en una base de datos: mover una carpeta cambia un solo campo, y una carpeta puede estar a cualquier profundidad sin cambiar las tablas.</p>
+
+<div class="two-columns">
+  <div>
+    <h3>Las tablas</h3>
+    <pre>vault_folders
+id  parentId  name      sortPosition
+──  ────────  ────────  ────────────
+A   null      Design    1    ← categoría
+B   A         Type      1    ← folder
+C   B         Serif     1    ← folder
+
+vault_links
+id  folderId  title     sortPosition
+──  ────────  ────────  ────────────
+1   A         Awwwards  1
+2   C         Klim      1</pre>
+  </div>
+  <div>
+    <h3>El árbol que forman</h3>
+    <pre>Design                  categoría
+├── Awwwards            link de la categoría
+└── Type                folder
+    └── Serif           folder dentro de folder
+        └── Klim        link</pre>
+    <ul>
+      <li><code>parentId = null</code> es una <strong>categoría</strong>, el nivel de arriba.</li>
+      <li>Un link apunta con <code>folderId</code> a una categoría o a un folder a cualquier profundidad.</li>
+      <li><code>sortPosition</code> es un número con decimales: para colocar algo entre 1 y 2 basta con darle 1,5, sin renumerar a los demás.</li>
+      <li>Borrar una carpeta borra <strong>en cascada</strong> todo lo que tiene dentro.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>El mosaico no tiene carpetas</h3>
+<p>Las webs del mosaico están en su propia tabla, <code>webs</code>, separada del Vault para que el mosaico nunca corra peligro. Es una <strong>lista plana</strong>, con su propio <code>sortPosition</code>. Las colecciones no son carpetas: una web puede estar en varias a la vez (tabla <code>collection_webs</code>), y en un archivo de marcadores un enlace solo puede estar en una carpeta. Por eso no viajan al exportar.</p>
+
+<h2><span class="number">06.3</span>De las tablas al archivo</h2>
+<p>Exportar hace el camino contrario al de 06.2: lee las filas, monta el árbol en memoria y lo escribe entero en el HTML de Netscape.</p>
+
+<div class="flow">
+  <div class="flow-step"><b>1 · Leer</b>Tres consultas: carpetas, links y webs, cada una ya en su orden (<code>sortPosition</code>).</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step"><b>2 · Montar el árbol</b>Cada carpeta busca a su madre por <code>parentId</code>; las de <code>null</code> son las categorías. Cada link entra en su <code>folderId</code>.</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step"><b>3 · Escribir</b>Cada carpeta, un <code>&lt;H3&gt;</code> y su lista <code>&lt;DL&gt;</code>: primero sus links, luego sus subcarpetas.</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step"><b>4 · Añadir el mosaico</b>Una carpeta <code>Mosaic</code> al final, con todas las webs.</div>
+</div>
+
+<h3>El archivo que sale</h3>
+<pre>&lt;H1&gt;Bookmarks&lt;/H1&gt;
+&lt;DL&gt;
+  &lt;DT&gt;&lt;H3&gt;Design&lt;/H3&gt;                                         ← categoría, nivel de arriba
+  &lt;DL&gt;
+    &lt;DT&gt;&lt;A HREF="https://www.awwwards.com/"&gt;Awwwards&lt;/A&gt;      ← primero sus links
+    &lt;DT&gt;&lt;H3&gt;Type&lt;/H3&gt;                                         ← luego sus folders
+    &lt;DL&gt;
+      &lt;DT&gt;&lt;H3&gt;Serif&lt;/H3&gt;
+      &lt;DL&gt;
+        &lt;DT&gt;&lt;A HREF="https://klim.co.nz/" TAGS="type"&gt;Klim&lt;/A&gt;
+      &lt;/DL&gt;
+    &lt;/DL&gt;
+  &lt;/DL&gt;
+  &lt;DT&gt;&lt;H3&gt;<b>Mosaic</b>&lt;/H3&gt;                                         ← al mismo nivel, la última
+  &lt;DL&gt;
+    &lt;DT&gt;&lt;A HREF="…" TAGS="…"&gt;…&lt;/A&gt;                            ← las webs, sin subcarpetas
+  &lt;/DL&gt;
+&lt;/DL&gt;</pre>
+
+<h3>Dónde va el mosaico y qué se queda en Begiz</h3>
+<table>
+  <thead><tr><th style="width:24%">Qué</th><th style="width:22%">¿Sale?</th><th>Cómo</th></tr></thead>
+  <tbody>
+    <tr><td class="key">Categorías y folders</td><td>Sí</td><td>Carpetas normales, sin marca de barra, a cualquier profundidad y en el orden de Begiz.</td></tr>
+    <tr><td class="key">Links del Vault</td><td>Sí</td><td>Dirección, título, fechas (<code>ADD_DATE</code>, <code>LAST_MODIFIED</code>), favicon y tags.</td></tr>
+    <tr><td class="key">Webs del mosaico</td><td>Sí</td><td>En la carpeta <code>Mosaic</code>: en el nivel de arriba, junto a las categorías y la última. En el orden personalizado del mosaico, con sus tags. Si no hay webs, la carpeta no sale.</td></tr>
+    <tr><td class="key">Tags</td><td>Sí, pero…</td><td>Viajan en <code>TAGS</code>; al importar, solo Firefox los lee.</td></tr>
+    <tr><td class="key">Imágenes del mosaico</td><td>No</td><td>El formato no tiene sitio para ellas.</td></tr>
+    <tr><td class="key">Colecciones</td><td>No</td><td>Una web puede estar en varias; un marcador, solo en una carpeta.</td></tr>
+    <tr><td class="key">Iconos y vista del Vault</td><td>No</td><td>Son de la pantalla de Begiz, no de los marcadores.</td></tr>
+  </tbody>
+</table>
 
 </body>
 </html>
