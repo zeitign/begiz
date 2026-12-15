@@ -18,6 +18,7 @@ import VaultDesk from '../components/VaultDesk.vue'
 import VaultFaviconFilter from '../components/VaultFaviconFilter.vue'
 import VaultList from '../components/VaultList.vue'
 import VaultNewCategoryCard from '../components/VaultNewCategoryCard.vue'
+import VaultStart from '../components/VaultStart.vue'
 import VaultTileGrid, { type PlacedCell, type VaultTile } from '../components/VaultTileGrid.vue'
 import { errorMessage } from '../lib/api'
 import { downloadBookmarks } from '../lib/downloadBookmarks'
@@ -160,6 +161,11 @@ const categoryTile = (category: CategoryNode): VaultTile => ({
 })
 
 const categoryTiles = computed(() => sortForOrder(vaultTree.value.categories, preferences.value).map(categoryTile))
+const hasNoCategories = computed(() => !isPending.value && !loadError.value && !vaultTree.value.categories.length)
+const hasCategoriesButNoLinks = computed(() => vaultTree.value.categories.length > 0 && !links.value?.length)
+/** The first category is made in the tiles, where its card opens, whatever view is saved. */
+const shownView = computed<VaultView>(() => (hasNoCategories.value ? 'tiles' : preferences.value.view))
+
 const categoryCountLabel = computed(() => pluralize(vaultTree.value.categories.length, 'category', 'categories'))
 const matchingCategoryIds = computed(
   () =>
@@ -239,7 +245,7 @@ async function showCreatedCategory(categoryId: string) {
 <template>
   <main class="page wide stack vault-page">
     <VaultFaviconFilter />
-    <div class="filter-bar">
+    <div v-if="!hasNoCategories" class="filter-bar">
       <div class="search-sentence">
         <label for="vault-search" class="search-sentence-text">I'm gonna search</label>
         <div class="search-box">
@@ -313,8 +319,9 @@ async function showCreatedCategory(categoryId: string) {
 
     <p v-if="loadError" class="error">{{ loadError.message }}</p>
     <p v-else-if="isPending">Loading…</p>
+    <VaultStart v-else-if="hasNoCategories && !isCreatingCategory" @new-category="isCreatingCategory = true" />
     <VaultDesk
-      v-else-if="preferences.view === 'desk'"
+      v-else-if="shownView === 'desk'"
       :folders="folders ?? []"
       :links="links ?? []"
       :query="query"
@@ -322,7 +329,7 @@ async function showCreatedCategory(categoryId: string) {
       @clear-search="searchInput = ''"
     />
     <VaultList
-      v-else-if="isListView"
+      v-else-if="shownView === 'list'"
       :folders="folders ?? []"
       :links="links ?? []"
       :query="query"
@@ -352,6 +359,9 @@ async function showCreatedCategory(categoryId: string) {
         >
           + New category
         </button>
+        <p v-if="hasCategoriesButNoLinks" class="vault-intro-hint">
+          No links yet. <RouterLink :to="{ name: 'vault-import' }">Import bookmarks</RouterLink>
+        </p>
       </template>
       <template #after-intro>
         <VaultNewCategoryCard

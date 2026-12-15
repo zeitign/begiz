@@ -188,6 +188,10 @@ Todas las rutas van bajo `/api` y exigen sesión.
   elegir folder al guardar) o con `Move here` al folder abierto, y se borra con una pregunta que
   cuenta lo que hay dentro. Los destinos imposibles salen en gris con el motivo (`moveRefusal` en
   `lib/vaultTree.ts`, las mismas reglas que la API). Mientras se selecciona, arrastrar está apagado.
+- **Vault vacío** (`VaultStart.vue`, 15-dic-2026): sin ninguna categoría, la barra de filtros se oculta y,
+  en cualquier vista, una sola hoja partida en dos ocupa la página: `Import bookmarks`, el camino
+  principal, y `New category`, que abre la tarjeta de siempre en el tapiz. Con categorías pero sin enlaces, la introducción lleva «No links yet» con
+  el enlace a importar.
 - **Desk** (`VaultDesk.vue`, 4-dic-2026): tercera vista del interruptor (`Tiles | List | Desk`), pensada
   para ordenar muchos enlaces de golpe, como tras importar. Comparte con la lista el folder de la URL
   (`?in=`), las migas (`VaultListCrumbs.vue`) y `Order`; pasar de una a otra no pierde el sitio. A la
