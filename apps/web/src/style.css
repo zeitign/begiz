@@ -1943,6 +1943,182 @@ fieldset {
   text-transform: uppercase;
 }
 
+/* With categories but no links yet, the intro points to the import. */
+.vault-intro-hint {
+  margin: auto 0 0;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.vault-intro-hint a {
+  color: var(--color-text);
+  text-underline-offset: 3px;
+}
+
+/* The empty Vault: one sheet, split in two ways to start, takes the height left on the page. Its margins
+   leave room for the shadow. */
+.vault-start-sheet {
+  flex: 1;
+  margin: 0 9px 25px 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--color-border);
+  border-radius: 0 24px 24px 24px;
+  background: var(--color-background);
+}
+
+/* The striped hard shadow of the Save web sheet. */
+.vault-start-sheet::before,
+.vault-start-sheet::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 9px -9px -9px 9px;
+  border-radius: 0 24px 24px 24px;
+}
+
+.vault-start-sheet::before {
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+}
+
+.vault-start-sheet::after {
+  background: var(--color-stripe);
+  mask: url("./assets/dashed-stripes.svg");
+}
+
+.vault-start-way {
+  display: flex;
+  flex-direction: column;
+}
+
+.vault-start-way + .vault-start-way {
+  border-left: 1px solid var(--color-border);
+}
+
+.vault-start-way-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 32px 24px;
+}
+
+.vault-start-label {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.vault-start-title {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.vault-start-text {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.vault-start-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.vault-start-steps li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+}
+
+.vault-start-steps li span:first-child {
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.vault-start-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 120px;
+  padding: 0 32px;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.vault-start-action-arrow {
+  font-size: 64px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.vault-start-action:hover,
+.vault-start-action:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  outline: none;
+}
+
+/* Import is the main way in. The actions sit in the sheet's rounded bottom corners. */
+.vault-start-action.primary {
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+.vault-start-way:first-child .vault-start-action {
+  border-bottom-left-radius: 23px;
+}
+
+.vault-start-way:last-child .vault-start-action {
+  border-bottom-right-radius: 23px;
+}
+
+@media (max-width: 760px) {
+  .vault-start-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vault-start-way + .vault-start-way {
+    border-top: 1px solid var(--color-border);
+    border-left: none;
+  }
+
+  /* Stacked, only the second action reaches the bottom corners. */
+  .vault-start-way:first-child .vault-start-action {
+    border-bottom-left-radius: 0;
+  }
+
+  .vault-start-way:last-child .vault-start-action {
+    border-bottom-left-radius: 23px;
+  }
+}
+
 /* The Vault has a single dropdown, Order, then the view switch, Import and the count. */
 /* Order, the views, Import, Export and the count. */
 .vault-filter-cells {
