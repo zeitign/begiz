@@ -499,6 +499,20 @@ España.
    de reescritura `/*` → `/index.html` hace que la SPA cargue en todas las rutas.
 6. ~~Prueba de punta a punta con las dos cuentas~~ (hecho, 15-oct-2026).
 
+**Migraciones en producción**
+
+Render despliega el código solo al entrar algo en `main`, pero **no toca la base de datos**. Si
+una PR trae migraciones nuevas (`apps/api/drizzle/`), hay que aplicarlas a mano en producción
+después de fusionarla, con el mismo comando del paso 2. Si no, la API nueva lee tablas o columnas
+que no existen y responde «Internal server error».
+
+Así pasó el 15-dic-2026: las migraciones 0004 a 0009 (todo el Vault) nunca se aplicaron en
+producción, y el Vault y la importación daban error. El log de begiz-api decía
+`relation "vault_folders" does not exist`; aplicarlas lo arregló.
+
+`pnpm db:migrate` usa `apps/api/src/db/migrate.ts` en vez de `drizzle-kit migrate`, que ese día
+falló sin decir por qué. El script aplica lo mismo y, si algo falla, muestra el error de Postgres.
+
 ### Etapa 2 · Profesional (futuro)
 
 Cuando haya que abrirla a más gente. Se da el salto con cualquiera de estas señales:
