@@ -117,10 +117,12 @@ Todas las rutas van bajo `/api` y exigen sesión.
 
 - **Estado**: los filtros y el orden del mosaico viven en la URL; los datos, en la caché de TanStack
   Query. No hay Pinia.
-- **Navegación por espacios** (`SpaceNav.vue`): la cabecera solo elige entre Mosaic y Vault (el
-  espacio de cada ruta está en `meta.space`). Debajo van el botón `What is it?`, que desenrolla la
-  explicación, y las pestañas `Save web`, `Collections` (solo en Mosaic) y la de inicio del espacio,
-  alineadas con el espacio activo.
+- **Cabecera** (`AppHeader.vue`): una barra flotante con el logo de Begiz en el centro, Mosaic a la
+  izquierda y Vault a la derecha (el espacio de cada ruta está en `meta.space`). Cada espacio es una
+  píldora con un `+` pegado por fuera; el actual va relleno y su menú (`Save web` y `Collections` en
+  Mosaic, `Save web` en Vault) se despliega hacia fuera; el `+` se convierte en `×` para plegarlo.
+  El logo es un PNG usado como máscara, así que se pinta con el color del tema. Tema y `Sign out`
+  van aparte, en la esquina superior derecha. En el móvil el menú cae bajo la barra.
 - **Vault** (`VaultView.vue`, cargada aparte para que el mosaico no descargue nada suyo): el inicio
   es una rejilla dispersa de categorías (`VaultTileGrid.vue`), con la presentación en la primera
   celda (solo en el inicio). `+ New category` abre al lado una tarjeta doble con el nombre y el icono
@@ -283,7 +285,7 @@ Todas las rutas van bajo `/api` y exigen sesión.
 | Arranque y errores | Arranque sin pantalla en blanco, pantalla de carga y página de error única (PR #3) | Hecha (14-oct-2026) |
 | Login | Login con el mismo estilo que la página de error y errores claros (PR #4) | Hecha (14-oct-2026) |
 | Despliegue gratuito | Publicar la app sin coste para usarla la usuaria y su compañera (ver «Despliegue») | Hecha (15-oct-2026): https://begiz.onrender.com |
-| Diseño | Diseño visual de la plataforma. Hecho: cabecera de celdas con la pestaña activa invertida y mosaico a pantalla completa (hasta cinco tarjetas por fila según el ancho, barra de filtros en celdas, acciones View, Edit y Open), todo en Geist Mono (PR #9, 26-oct-2026). Falta: revisar el resto de páginas | Paleta hecha (PR #23, 20-nov-2026). **Siguiente** (10-dic-2026): rediseñar la cabecera, después recoger un sistema de diseño y pasar al estilo actual las páginas que siguen con el provisional |
+| Diseño | Diseño visual de la plataforma. Hecho: cabecera de celdas con la pestaña activa invertida y mosaico a pantalla completa (hasta cinco tarjetas por fila según el ancho, barra de filtros en celdas, acciones View, Edit y Open), todo en Geist Mono (PR #9, 26-oct-2026). Falta: revisar el resto de páginas | Paleta hecha (PR #23, 20-nov-2026). Cabecera rediseñada como barra flotante (16-dic-2026). **Siguiente**: recoger un sistema de diseño y pasar al estilo actual las páginas que siguen con el provisional |
 | Collections | Una columna por colección con su portada y una página por colección, que sustituye al filtro oculto del mosaico | Hecha; renombrar y borrar validados con el Supabase real (17-nov-2026) |
 | Vault | Segundo espacio para guardar marcadores en folders anidados, con selección múltiple y buscador (ver «Vault») | Hecha: API, tests y front (17-nov-2026, PR #21), rejilla dispersa de categorías con iconos de Phosphor (fill); anidado, selección múltiple, importar y exportar con el plan «Vault anidado» |
 | Vault anidado | Plan del 20-nov-2026 (parte 06 del PDF, ver «Vault anidado»). A · anidado en la API · B · vista de lista · C · tercer nivel en el tapiz · D · herramientas (seleccionar, mover, borrar) · E · importar · F · exportar | Hecha: A, B y C (PR #26, 25-nov-2026); D (PR #27 y #28, 25-nov-2026); E (PR #29, 10-dic-2026); F (PR #30, 10-dic-2026). Cierre y cambios respecto al plan en la parte 07 del PDF |

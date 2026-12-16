@@ -5,30 +5,32 @@ import SkeletonCards from './SkeletonCards.vue'
 <!-- Shown while the session is checked: the mosaic as it will look, with what is already known as text. -->
 <template>
   <div role="status" aria-label="Loading">
-    <header class="header skeleton" aria-hidden="true">
-      <strong class="header-cell header-brand">
-        <span class="header-logo crossed"></span>
-        Begiz
-      </strong>
-      <span class="header-tabs">
-        <span class="header-cell header-tab header-tab-mosaic" aria-current="page">Mosaic</span>
-        <span class="header-cell header-tab">Vault</span>
+    <header class="app-header skeleton" aria-hidden="true">
+      <span class="header-bar">
+        <span class="header-side header-side-mosaic is-current">
+          <span class="header-pill">
+            <span class="header-space">Mosaic</span>
+            <span class="header-plus"></span>
+          </span>
+        </span>
+        <span class="header-wordmark"></span>
+        <span class="header-side header-side-vault">
+          <span class="header-pill">
+            <span class="header-space">Vault</span>
+            <span class="header-plus"></span>
+          </span>
+        </span>
       </span>
-      <span class="header-spacer"></span>
-      <span class="header-cell header-email"><span class="skeleton-box skeleton-email"></span></span>
-      <span class="header-cell header-theme"><span class="skeleton-box skeleton-round"></span></span>
-      <span class="header-cell header-action">Sign out</span>
+      <span class="header-corner">
+        <span class="header-theme"><span class="skeleton-box skeleton-round"></span></span>
+        <span class="header-sign-out">
+          <svg viewBox="0 0 24 24" width="22" height="22">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <path d="M16 17l5-5-5-5M21 12H9" />
+          </svg>
+        </span>
+      </span>
     </header>
-    <div class="space-nav skeleton" aria-hidden="true">
-      <div class="space-explainer">
-        <span class="what-is-button">What is it?</span>
-      </div>
-      <div class="space-options">
-        <span class="folder-tab">Save web</span>
-        <span class="folder-tab">Collections</span>
-        <span class="folder-tab folder-tab-home" aria-current="page"><span class="folder-tab-logo crossed"></span></span>
-      </div>
-    </div>
     <main class="page wide stack">
       <div class="filter-bar skeleton" aria-hidden="true">
         <span class="search-sentence">
