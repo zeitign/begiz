@@ -26,4 +26,14 @@ describe('the migration of plain notes to HTML', () => {
     )
     expect(await notesOf(withoutNotes.id)).toBe('')
   })
+
+  it('leaves notes already written as HTML as they are', async () => {
+    const user = await createUserClient()
+    const html = '<p>Already <strong>rich</strong></p>'
+    const web = await (await user.post('/webs', { url: 'https://example.com', title: 'Rich', notes: html })).json()
+
+    await db.execute(sql.raw(notesToHtml))
+
+    expect((await (await user.get(`/webs/${web.id}`)).json()).notes).toBe(html)
+  })
 })
