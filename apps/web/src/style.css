@@ -586,6 +586,29 @@ fieldset {
   outline: none;
 }
 
+/* The slide stays in the list, so adding the blink does not replay it. */
+.header-side.is-open .header-menu-link.is-flashing {
+  animation:
+    header-menu-slide 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards,
+    header-link-flash 0.6s;
+}
+
+@keyframes header-link-flash {
+  0%,
+  18%,
+  40%,
+  58% {
+    background: var(--color-text);
+    color: var(--color-background);
+  }
+
+  20%,
+  38% {
+    background: transparent;
+    color: var(--color-text);
+  }
+}
+
 .header-corner {
   position: absolute;
   top: 24px;
@@ -855,6 +878,7 @@ fieldset {
 
   .header-pill.is-pressed,
   .header-side.is-open .header-menu-link,
+  .header-side.is-open .header-menu-link.is-flashing,
   .header-side.is-open .header-menu {
     animation: none;
   }

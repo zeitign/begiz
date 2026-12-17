@@ -30,6 +30,7 @@ const spaceMenus = [
 
 const isMenuOpen = ref(true)
 const pressedSpace = ref<Space | null>(null)
+const flashingLinkRoute = ref<string | null>(null)
 
 // Arriving in a space shows its menu.
 watch(
@@ -48,6 +49,14 @@ function press(space: Space) {
   pressedSpace.value = null
   requestAnimationFrame(() => {
     pressedSpace.value = space
+  })
+}
+
+// The picked menu link blinks inverted before it settles in bold; restarted like the squash.
+function flashLink(route: string) {
+  flashingLinkRoute.value = null
+  requestAnimationFrame(() => {
+    flashingLinkRoute.value = route
   })
 }
 
@@ -125,6 +134,9 @@ function signOut() {
                 :key="link.route"
                 :to="{ name: link.route }"
                 class="header-menu-link"
+                :class="{ 'is-flashing': flashingLinkRoute === link.route }"
+                @click="flashLink(link.route)"
+                @animationend="flashingLinkRoute = null"
               >
                 {{ link.label }}
               </RouterLink>
