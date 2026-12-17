@@ -462,6 +462,7 @@ fieldset {
   text-transform: uppercase;
   text-decoration: none;
   transition:
+    padding 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
     background 0.3s,
     color 0.3s;
 }
@@ -493,7 +494,7 @@ fieldset {
 .header-plus svg {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.5;
   transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -507,6 +508,22 @@ fieldset {
 
 .header-side.is-open .header-plus svg {
   transform: rotate(45deg);
+}
+
+/* Under the pointer the space's pill stretches out and the "+" (or the cross) spins a quarter turn,
+   both with a springy overshoot. */
+@media (hover: hover) {
+  .header-space:hover {
+    padding-inline: 30px;
+  }
+
+  .header-plus:hover svg {
+    transform: rotate(90deg);
+  }
+
+  .header-side.is-open .header-plus:hover svg {
+    transform: rotate(135deg);
+  }
 }
 
 /* The menu stretches out from behind the "+" (a 0fr to 1fr column grows to the links' exact width),
@@ -550,9 +567,23 @@ fieldset {
 }
 
 .header-menu-link {
-  padding: 4px 12px;
+  margin: 0 8px;
+  padding: 4px;
   font-size: 13px;
   text-decoration: none;
+}
+
+/* Bold marks the current page: Geist Mono keeps its width in every weight, so the bold link does not
+   push its neighbour. */
+.header-menu-link[aria-current="page"] {
+  font-weight: 800;
+}
+
+.header-menu-link:not([aria-current="page"]):hover,
+.header-menu-link:focus-visible {
+  background: var(--color-text);
+  color: var(--color-background);
+  outline: none;
 }
 
 .header-corner {
@@ -561,8 +592,12 @@ fieldset {
   right: 24px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 62px;
+  gap: 4px;
+  height: 60px;
+  padding: 0 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-background);
 }
 
 /* Theme and sign out: bare icons, as big as a touch target. */
@@ -587,6 +622,136 @@ fieldset {
   stroke-linecap: round;
 }
 
+.header-sign-out svg {
+  transition: scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (hover: hover) {
+  .header-sign-out:hover svg {
+    scale: 1.25;
+  }
+}
+
+/* Its icons swap in one cell. Previewing, the current icon sinks and the next one drops in from
+   above, each theme from its own side. Leaving without a click, the preview goes back up and the
+   current icon comes back from below. Either way it lands with a cartoon bounce, squashing against
+   the side it lands on. */
+.header-theme {
+  display: grid;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.header-theme svg {
+  grid-area: 1 / 1;
+}
+
+.theme-icon-light {
+  --icon-side-x: -14px;
+  --icon-side-y: -18px;
+}
+
+.theme-icon-dark {
+  --icon-side-x: 14px;
+  --icon-side-y: -18px;
+}
+
+.theme-icon-colour {
+  --icon-side-x: 0px;
+  --icon-side-y: -18px;
+}
+
+.theme-icon-preview-enter-active {
+  --icon-arrives-x: var(--icon-side-x);
+  --icon-arrives-y: var(--icon-side-y);
+  transform-origin: 50% 100%;
+  animation: theme-icon-arrive 1s;
+}
+
+.theme-icon-preview-leave-active {
+  transition:
+    translate 0.45s ease-in-out,
+    opacity 0.35s ease-in-out;
+}
+
+.theme-icon-preview-leave-to {
+  translate: 0 14px;
+  opacity: 0;
+}
+
+.theme-icon-return-enter-active {
+  --icon-arrives-x: 0px;
+  --icon-arrives-y: 18px;
+  transform-origin: 50% 0%;
+  animation: theme-icon-arrive 1s;
+}
+
+.theme-icon-return-leave-active {
+  transition:
+    translate 0.45s ease-in-out,
+    opacity 0.35s ease-in-out;
+}
+
+.theme-icon-return-leave-to {
+  translate: var(--icon-side-x) var(--icon-side-y);
+  opacity: 0;
+}
+
+/* A ball dropped into place: it speeds up as it falls, squashes against the ground, bounces back
+   twice, each time lower, and only ever bounces straight. */
+@keyframes theme-icon-arrive {
+  0% {
+    translate: var(--icon-arrives-x) var(--icon-arrives-y);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  36% {
+    translate: 0 0;
+    scale: 1;
+    animation-timing-function: ease-out;
+  }
+
+  42% {
+    translate: 0 0;
+    scale: 1.18 0.82;
+    animation-timing-function: ease-out;
+  }
+
+  58% {
+    translate: 0 calc(var(--icon-arrives-y) * 0.3);
+    scale: 0.95 1.06;
+    animation-timing-function: ease-in;
+  }
+
+  72% {
+    translate: 0 0;
+    scale: 1;
+    animation-timing-function: ease-out;
+  }
+
+  76% {
+    scale: 1.07 0.93;
+    animation-timing-function: ease-out;
+  }
+
+  86% {
+    translate: 0 calc(var(--icon-arrives-y) * 0.08);
+    scale: 1;
+    animation-timing-function: ease-in;
+  }
+
+  94%,
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
 /* Narrower than this, Mosaic's open menu would reach the corner: the corner moves above the bar. */
 @media (max-width: 1279px) {
   .app-header {
@@ -600,7 +765,6 @@ fieldset {
     position: static;
     order: -1;
     align-self: flex-end;
-    height: auto;
   }
 }
 
@@ -612,9 +776,13 @@ fieldset {
     padding-bottom: 64px;
   }
 
+  .header-bar,
+  .header-corner {
+    height: 50px;
+  }
+
   .header-bar {
     position: relative;
-    height: 50px;
     padding: 0 4px;
   }
 
@@ -629,6 +797,10 @@ fieldset {
     padding: 0 12px;
     font-size: 12px;
     letter-spacing: 0.08em;
+  }
+
+  .header-space:hover {
+    padding-inline: 16px;
   }
 
   .header-plus {
@@ -669,8 +841,16 @@ fieldset {
   .header-space,
   .header-plus,
   .header-plus svg,
-  .header-menu {
+  .header-sign-out svg,
+  .header-menu,
+  .theme-icon-preview-leave-active,
+  .theme-icon-return-leave-active {
     transition: none;
+  }
+
+  .theme-icon-preview-enter-active,
+  .theme-icon-return-enter-active {
+    animation: none;
   }
 
   .header-pill.is-pressed,
@@ -1990,6 +2170,15 @@ fieldset {
   text-underline-offset: 3px;
 }
 
+.vault-intro-hint a:hover,
+.vault-intro-hint a:focus-visible {
+  background: var(--color-text);
+  color: var(--color-background);
+  box-shadow: 0 0 0 2px var(--color-text);
+  text-decoration: none;
+  outline: none;
+}
+
 /* The empty Vault: one sheet, split in two ways to start, takes the height left on the page. Its margins
    leave room for the shadow. */
 .vault-start-sheet {
@@ -2113,17 +2302,29 @@ fieldset {
   line-height: 1;
 }
 
-.vault-start-action:hover,
 .vault-start-action:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 4px;
   outline: none;
+}
+
+.vault-start-action:hover .vault-start-action-label,
+.vault-start-action:focus-visible .vault-start-action-label {
+  background: var(--color-text);
+  color: var(--color-background);
+  box-shadow: 0 0 0 4px var(--color-text);
 }
 
 /* Import is the main way in. The actions sit in the sheet's rounded bottom corners. */
 .vault-start-action.primary {
   background: var(--color-text);
   color: var(--color-background);
+}
+
+/* On the inverted action, the highlight inverts back. */
+.vault-start-action.primary:hover .vault-start-action-label,
+.vault-start-action.primary:focus-visible .vault-start-action-label {
+  background: var(--color-background);
+  color: var(--color-text);
+  box-shadow: 0 0 0 4px var(--color-background);
 }
 
 .vault-start-way:first-child .vault-start-action {
@@ -3869,10 +4070,10 @@ button.vault-list-link-title {
   color: var(--color-muted);
 }
 
-/* Its name unfolds it: underlined on hover, as the list's crumbs. */
+/* Its name unfolds it: highlighted in grey, so it does not pass for a destination. */
 .vault-tree-target.refused:not([aria-disabled="true"]):hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  background: var(--color-muted);
+  color: var(--color-background);
 }
 
 .vault-tree-target:disabled,
@@ -5295,8 +5496,13 @@ button.vault-list-link-title {
   text-underline-offset: 3px;
 }
 
-.vault-import-reset:hover {
-  color: var(--color-text);
+.vault-import-reset:hover,
+.vault-import-reset:focus-visible {
+  background: var(--color-text);
+  color: var(--color-background);
+  box-shadow: 0 0 0 2px var(--color-text);
+  text-decoration: none;
+  outline: none;
 }
 
 .vault-import-waiting {
@@ -5386,8 +5592,9 @@ button.vault-fold-toggle:hover {
 }
 
 .vault-import-mark:not(:disabled):hover .vault-import-folder-name {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  background: var(--color-text);
+  color: var(--color-background);
+  box-shadow: 0 0 0 4px var(--color-text);
 }
 
 /* Inside a marked folder there is nothing to mark: it comes along. */
@@ -5417,7 +5624,8 @@ button.vault-fold-toggle:hover {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  padding: 6px 0 6px 16px;
+  margin-left: 12px;
+  padding: 6px 4px;
   border: none;
   background: none;
   color: var(--color-muted);
@@ -5433,9 +5641,8 @@ button.vault-fold-toggle:hover {
 
 .vault-import-destination:hover,
 .vault-import-destination[aria-expanded="true"] {
-  color: var(--color-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  background: var(--color-text);
+  color: var(--color-background);
 }
 
 .vault-import-menu {

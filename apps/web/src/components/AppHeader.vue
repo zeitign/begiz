@@ -66,6 +66,16 @@ function plusLabel(space: Space, label: string) {
 // The button shows the theme in use; its label says which one a click brings.
 const themeToggleLabel = computed(() => `Theme: ${theme.value} · click for ${nextTheme.value}`)
 
+// Under the pointer it previews the theme a click brings. After the click it shows the new theme
+// until the pointer leaves, so the click is not answered with yet another icon.
+const isPreviewingNextTheme = ref(false)
+const shownTheme = computed(() => (isPreviewingNextTheme.value ? nextTheme.value : theme.value))
+
+function changeTheme() {
+  toggleTheme()
+  isPreviewingNextTheme.value = false
+}
+
 const signOutLabel = computed(() => `Sign out · ${session.value?.user.email}`)
 
 function signOut() {
@@ -103,7 +113,7 @@ function signOut() {
               :aria-controls="menu.space === space ? `header-menu-${menu.space}` : undefined"
               @click="pressPlus(menu.space, menu.homeRoute)"
             >
-              <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </button>
@@ -130,25 +140,53 @@ function signOut() {
         class="header-theme"
         :title="themeToggleLabel"
         :aria-label="themeToggleLabel"
-        @click="toggleTheme"
+        @pointerenter="isPreviewingNextTheme = true"
+        @pointerleave="isPreviewingNextTheme = false"
+        @click="changeTheme"
       >
-        <svg v-if="theme === 'light'" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <circle cx="12" cy="12" r="5" />
-          <path d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2l1.8 1.8M18 18l1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8" />
-        </svg>
-        <svg v-else-if="theme === 'dark'" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <!-- Scaled up to match the sun and the smiley, keeping the same line width. -->
-          <path
-            d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"
-            transform="translate(12 12) scale(1.45) translate(-12.6 -11.4)"
-            vector-effect="non-scaling-stroke"
-          />
-        </svg>
-        <svg v-else viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <circle cx="12" cy="12" r="11" />
-          <path d="M7.5 14.5a5.5 5.5 0 0 0 9 0" />
-          <path d="M8.5 8.75v1.5M15.5 8.75v1.5" />
-        </svg>
+        <Transition :name="isPreviewingNextTheme ? 'theme-icon-preview' : 'theme-icon-return'">
+          <svg
+            v-if="shownTheme === 'light'"
+            key="light"
+            class="theme-icon-light"
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="5" />
+            <path d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2l1.8 1.8M18 18l1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8" />
+          </svg>
+          <svg
+            v-else-if="shownTheme === 'dark'"
+            key="dark"
+            class="theme-icon-dark"
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            aria-hidden="true"
+          >
+            <!-- Scaled up to match the sun and the smiley, keeping the same line width. -->
+            <path
+              d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"
+              transform="translate(12 12) scale(1.45) translate(-12.6 -11.4)"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+          <svg
+            v-else
+            key="colour"
+            class="theme-icon-colour"
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="11" />
+            <path d="M7.5 14.5a5.5 5.5 0 0 0 9 0" />
+            <path d="M8.5 8.75v1.5M15.5 8.75v1.5" />
+          </svg>
+        </Transition>
       </button>
       <button type="button" class="header-sign-out" :title="signOutLabel" :aria-label="signOutLabel" @click="signOut">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
