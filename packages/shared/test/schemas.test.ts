@@ -10,6 +10,11 @@ describe('normalizeTag', () => {
 describe('webCreate', () => {
   const minimalWeb = { url: 'https://example.com', title: 'Example' }
 
+  it('takes notes up to 20000 characters, markup included', () => {
+    expect(webCreate.safeParse({ ...minimalWeb, notes: 'a'.repeat(20000) }).success).toBe(true)
+    expect(webCreate.safeParse({ ...minimalWeb, notes: 'a'.repeat(20001) }).success).toBe(false)
+  })
+
   it('fills in the defaults', () => {
     expect(webCreate.parse(minimalWeb)).toEqual({
       ...minimalWeb,

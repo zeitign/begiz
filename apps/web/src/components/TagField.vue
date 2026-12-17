@@ -1,17 +1,11 @@
 <script setup lang="ts">
 import { normalizeTag } from '@webs/shared'
-import { computed, ref, useId } from 'vue'
-import { useTags } from '../lib/queries'
+import { ref } from 'vue'
 
+// Tags as plain words: the picked ones (click to remove) and a line to type a new one.
 const selectedTags = defineModel<string[]>({ required: true })
 
 const tagDraft = ref('')
-const suggestionListId = useId()
-const { data: existingTags } = useTags()
-const suggestions = computed(
-  () =>
-    existingTags.value?.map((tag) => tag.name).filter((name) => !selectedTags.value.includes(name)) ?? [],
-)
 
 function addDraftTag() {
   const name = normalizeTag(tagDraft.value.replace(/,/g, ''))
@@ -34,32 +28,25 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="stack">
-    <div class="row">
-      <input
-        v-model="tagDraft"
-        class="grow"
-        :list="suggestionListId"
-        placeholder="Type a tag and press Enter"
-        @keydown="onKeydown"
-        @change="suggestions.includes(normalizeTag(tagDraft)) && addDraftTag()"
-      />
-      <button type="button" :disabled="!tagDraft.trim()" @click="addDraftTag">Add</button>
-      <datalist :id="suggestionListId">
-        <option v-for="name in suggestions" :key="name" :value="name" />
-      </datalist>
-    </div>
-    <div v-if="selectedTags.length" class="row">
+  <div class="tag-field">
+    <div v-if="selectedTags.length" class="tag-field-words">
       <button
         v-for="tag in selectedTags"
         :key="tag"
         type="button"
-        class="chip"
-        title="Remove"
+        class="tag-field-word"
+        :aria-label="`Remove ${tag}`"
         @click="removeTag(tag)"
       >
         {{ tag }} ×
       </button>
     </div>
+    <input
+      v-model="tagDraft"
+      class="sheet-line-input"
+      placeholder="Type a tag, Enter"
+      aria-label="New tag"
+      @keydown="onKeydown"
+    />
   </div>
 </template>

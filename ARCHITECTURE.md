@@ -62,6 +62,12 @@ vault_preferences user_id, order, direction, view, updated_at (orden y vista del
 - `preview_key` es la miniatura WebP del mosaico (800 px de ancho, recortada por arriba a 1200 px).
   `full_key` es la imagen original subida a mano, que puede ser una captura de página completa.
 - Los tags sin webs se borran solos.
+- `notes` (migración `0010`, 17-dic-2026) es HTML con solo párrafos, negrita, cursiva y subrayado
+  (`<p>`, `<strong>`, `<em>`, `<u>`), escrito con el editor Tiptap del front (`NotesEditor.vue`). La
+  migración pasó las notas de texto plano a ese formato: escapadas y una línea por párrafo. El HTML
+  nunca se inyecta: `NotesText.vue` lo lee con `DOMParser` y reconstruye solo esas cuatro etiquetas,
+  sin atributos, así que una nota no puede colar código. El límite sube a 20 000 caracteres para dejar
+  sitio a las etiquetas.
 - Filtrar por varios tags devuelve las webs que tienen **alguno** (O).
 - Vault: **folders anidados** (fase A del plan del 20-nov). Las categorías son los folders sin `parent_id`;
   por debajo, los folders anidan a cualquier profundidad, y cada uno, categorías incluidas, puede
@@ -95,7 +101,8 @@ Todas las rutas van bajo `/api` y exigen sesión.
 | GET | `/webs?search=&tags=a,b&collection=&sort=&direction=` | Mosaico con filtros (`collection` lo usa la página de cada colección). `sort`: `custom` (por defecto), `date` o `title`; `direction`: `asc` o `desc` (el orden propio no se invierte) |
 | POST | `/webs` | Crear. Lee título, favicon y `og:image` de la página (`usePageImage: false` para no descargar la imagen) |
 | GET / PATCH / DELETE | `/webs/:id` | Detalle, edición (incluye tags y colecciones), borrado |
-| PUT | `/webs/:id/preview` | Subir imagen propia (multipart, campo `image`) |
+| PUT / DELETE | `/webs/:id/preview` | Subir imagen propia (multipart, campo `image`) y quitar la imagen (borra sus archivos) |
+| GET | `/webs/page-image?url=` | Miniatura WebP de la imagen propia (`og:image`) de una página, para verla en Save web antes de guardar. No se guarda: al guardar se vuelve a descargar. 404 con el motivo si la página no tiene o no se puede leer |
 | PUT | `/webs/:id/position` | Mover en el orden propio: `{ afterWebId }` (o `null` para ponerla la primera) |
 | GET / POST | `/collections` | Listar (con contador y `coverWebs`, las cuatro primeras webs en el orden propio, para la portada) y crear |
 | PATCH / DELETE | `/collections/:id` | Renombrar y borrar (las webs no se borran) |

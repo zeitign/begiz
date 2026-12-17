@@ -3,7 +3,15 @@ import { and, eq, ilike, inArray, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
-import { idParam, normalizeTag, webCreate, webListQuery, webPositionUpdate, webUpdate } from '@webs/shared'
+import {
+  idParam,
+  normalizeTag,
+  pageImageQuery,
+  webCreate,
+  webListQuery,
+  webPositionUpdate,
+  webUpdate,
+} from '@webs/shared'
 import type { AuthEnv } from '../auth.ts'
 import { db, type Transaction } from '../db/client.ts'
 import { collections, collectionWebs, tags, webs, webTags } from '../db/schema.ts'
@@ -162,6 +170,22 @@ export const websRoutes = new Hono<AuthEnv>()
     return context.json(matchingWebs.map((web) => toWebCard(web, tagNamesByWebId.get(web.id) ?? [])))
   })
 
+  // Before /:id, which would take "page-image" for an id. The thumbnail is only shown, not stored: saving
+  // with the page's image downloads it again.
+  .get('/page-image', validate('query', pageImageQuery), async (context) => {
+    const { url } = context.req.valid('query')
+    const pageMeta = await fetchPageMeta(url).catch(() => {
+      throw new HTTPException(404, { message: 'Could not read that page' })
+    })
+    if (!pageMeta.imageUrl) throw new HTTPException(404, { message: 'This page has no image of its own' })
+    const thumbnail = await downloadImage(pageMeta.imageUrl)
+      .then(createThumbnail)
+      .catch(() => {
+        throw new HTTPException(404, { message: "Could not load the page's image" })
+      })
+    return context.body(new Uint8Array(thumbnail), 200, { 'Content-Type': 'image/webp' })
+  })
+
   .get('/:id', validate('param', idParam), async (context) => {
     return context.json(await getWebDetail(context.get('userId'), context.req.valid('param').id))
   })
@@ -254,6 +278,18 @@ export const websRoutes = new Hono<AuthEnv>()
       return context.json(await getWebDetail(userId, webId))
     },
   )
+
+  .delete('/:id/preview', validate('param', idParam), async (context) => {
+    const userId = context.get('userId')
+    const { id: webId } = context.req.valid('param')
+    const web = await findOwnedWeb(userId, webId)
+    await db
+      .update(webs)
+      .set({ previewKey: null, fullKey: null, previewSource: null, updatedAt: new Date() })
+      .where(eq(webs.id, webId))
+    await deleteQuietly(web.previewKey, web.fullKey)
+    return context.json(await getWebDetail(userId, webId))
+  })
 
   .delete('/:id', validate('param', idParam), async (context) => {
     const userId = context.get('userId')
