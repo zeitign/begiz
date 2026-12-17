@@ -43,7 +43,6 @@ import SkeletonCards from './SkeletonCards.vue'
         </span>
         <span class="filter-frame">
           <span class="filter-cells">
-            <span class="filter-dropdown"><span class="filter-trigger">Tags</span></span>
             <span class="filter-dropdown"><span class="filter-trigger">Order</span></span>
           </span>
           <span class="filter-stripes"></span>

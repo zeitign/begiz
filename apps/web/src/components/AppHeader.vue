@@ -17,6 +17,7 @@ const spaceMenus = [
     homeRoute: 'home',
     links: [
       { label: 'Save web', route: 'new' },
+      { label: 'Tags', route: 'tags' },
       { label: 'Collections', route: 'collections' },
     ],
   },

@@ -14,7 +14,6 @@ import FilterDropdown from '../components/FilterDropdown.vue'
 import SkeletonCards from '../components/SkeletonCards.vue'
 import WebCard from '../components/WebCard.vue'
 import { api, errorMessage, responseBody, type WebCard as WebCardData } from '../lib/api'
-import { useTags } from '../lib/queries'
 import { useTypewriter } from '../lib/typewriter'
 
 // Filters live in the URL, so they survive reloads, can be shared and work with the back button.
@@ -80,14 +79,6 @@ watch(searchInput, (typedSearch) => {
   searchDebounceTimer = setTimeout(() => updateFilters({ search: typedSearch.trim() }), 250)
 })
 
-function toggleTag(name: string) {
-  const nextTags = selectedTags.value.includes(name)
-    ? selectedTags.value.filter((tag) => tag !== name)
-    : [...selectedTags.value, name]
-  updateFilters({ tags: nextTags.join(',') })
-}
-
-const { data: tags } = useTags()
 const { data: webs, isPending, error } = useQuery({
   queryKey: ['webs', searchFilter, selectedTags, sortMode, sortDirection],
   queryFn: () =>
@@ -104,9 +95,8 @@ const { data: webs, isPending, error } = useQuery({
   placeholderData: keepPreviousData,
 })
 
-const tagsLabel = computed(() =>
-  selectedTags.value.length > 0 ? `Tags · ${selectedTags.value.length}` : 'Tags',
-)
+// Tags are picked on the Tags page; here the mosaic only shows which one filters it.
+const tagFilterLabel = computed(() => `Tag · ${selectedTags.value.join(', ')}`)
 
 const webCountLabel = computed(() => {
   if (!webs.value) return ''
@@ -166,14 +156,6 @@ async function saveDroppedPosition(event: DraggableEvent) {
       </div>
       <div class="filter-frame">
         <div class="filter-cells">
-          <FilterDropdown :label="tagsLabel">
-            <label v-for="tag in tags" :key="tag.name" class="filter-option">
-              <input type="checkbox" :checked="selectedTags.includes(tag.name)" @change="toggleTag(tag.name)" />
-              <span>{{ tag.name }}</span>
-              <span class="filter-option-count">{{ tag.webCount }}</span>
-            </label>
-            <p v-if="!tags?.length" class="filter-option muted">No tags yet.</p>
-          </FilterDropdown>
           <FilterDropdown v-slot="{ close }" label="Order">
             <label v-for="mode in webSortModes" :key="mode" class="filter-option">
               <input type="radio" name="web-order" :checked="sortMode === mode" @change="pickSortMode(mode, close)" />
@@ -191,6 +173,15 @@ async function saveDroppedPosition(event: DraggableEvent) {
               </button>
             </div>
           </FilterDropdown>
+          <button
+            v-if="selectedTags.length"
+            type="button"
+            class="filter-tag-clear"
+            :aria-label="`Remove the filter ${tagFilterLabel}`"
+            @click="updateFilters({ tags: '' })"
+          >
+            {{ tagFilterLabel }} <span aria-hidden="true">×</span>
+          </button>
           <p class="filter-count">{{ webCountLabel }}</p>
         </div>
         <span class="filter-stripes" aria-hidden="true"></span>

@@ -776,7 +776,7 @@ fieldset {
 }
 
 /* Narrower than this, Mosaic's open menu would reach the corner: the corner moves above the bar. */
-@media (max-width: 1279px) {
+@media (max-width: 1359px) {
   .app-header {
     flex-direction: column;
     align-items: center;
@@ -1022,12 +1022,36 @@ fieldset {
 .filter-cells {
   flex: 1;
   display: grid;
-  grid-template-columns: 120px 120px auto;
+  grid-auto-flow: column;
+  grid-template-columns: 120px;
 }
 
 .filter-dropdown + .filter-dropdown,
+.filter-tag-clear,
 .filter-count {
   border-left: 1px solid var(--color-border);
+}
+
+/* The tag the mosaic is filtered by, chosen on the Tags page: a click removes it. */
+.filter-tag-clear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-top: none;
+  border-right: none;
+  border-bottom: none;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.filter-tag-clear:hover,
+.filter-tag-clear:focus-visible {
+  background: var(--color-text);
+  color: var(--color-background);
+  outline: none;
 }
 
 .filter-dropdown {
@@ -1187,13 +1211,125 @@ fieldset {
   }
 
   .filter-cells {
+    grid-auto-flow: row;
     grid-template-columns: 1fr;
   }
 
   .filter-dropdown + .filter-dropdown,
+  .filter-tag-clear,
   .filter-count {
     border-left: none;
     border-top: 1px solid var(--color-border);
+  }
+}
+
+/* Tags page (TagsView.vue): the search as in the mosaic, then a cloud where each tag grows and
+   darkens with the webs that carry it. */
+.tags-filter-bar {
+  align-items: center;
+}
+
+.tags-count {
+  margin: 0;
+  padding-bottom: 8px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px 30px;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tag-cloud-tag {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0 6px;
+  font-size: calc(15px + var(--tag-share) * 57px);
+  font-weight: calc(300 + var(--tag-share) * 600);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  text-decoration: none;
+  rotate: var(--tag-tilt);
+  transition:
+    translate 0.5s var(--spring),
+    rotate 0.5s var(--spring),
+    scale 0.5s var(--spring),
+    opacity 0.3s,
+    background 0.15s,
+    color 0.15s;
+}
+
+.tag-cloud-count {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+/* The pointed tag inverts, straightens and jumps; the rest of the cloud steps back. */
+.tag-cloud:has(.tag-cloud-tag:hover) .tag-cloud-tag:not(:hover) {
+  opacity: 0.28;
+}
+
+.tag-cloud-tag:hover,
+.tag-cloud-tag:focus-visible {
+  position: relative;
+  z-index: 1;
+  background: var(--color-text);
+  color: var(--color-background);
+  rotate: 0deg;
+  translate: 0 -6px;
+  scale: 1.08;
+  outline: none;
+}
+
+.tag-cloud-tag:hover .tag-cloud-count,
+.tag-cloud-tag:focus-visible .tag-cloud-count {
+  color: var(--color-background);
+}
+
+/* Searching: the tags that match get a thick underline, the others fade to ghosts. */
+.tag-cloud-tag.is-match {
+  box-shadow: inset 0 -0.14em 0 var(--color-text);
+}
+
+.tag-cloud-tag.is-hidden {
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .tag-cloud {
+    gap: 6px 18px;
+  }
+
+  .tag-cloud-tag {
+    font-size: calc(13px + var(--tag-share) * 29px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag-cloud-tag {
+    transition:
+      opacity 0.3s,
+      background 0.15s,
+      color 0.15s;
+  }
+
+  .tag-cloud-tag:hover,
+  .tag-cloud-tag:focus-visible {
+    translate: none;
+    scale: none;
   }
 }
 
