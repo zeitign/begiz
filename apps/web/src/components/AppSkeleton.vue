@@ -32,7 +32,7 @@ import SkeletonCards from './SkeletonCards.vue'
       </span>
     </header>
     <main class="page wide stack">
-      <div class="filter-bar skeleton" aria-hidden="true">
+      <div class="filter-bar mosaic-filter-bar skeleton" aria-hidden="true">
         <span class="search-sentence">
           <span class="search-sentence-text">I'm gonna search</span>
           <span class="search-box">

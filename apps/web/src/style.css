@@ -942,6 +942,19 @@ fieldset {
   gap: 12px;
 }
 
+/* The mosaic leaves air above and below its search, so the header, the search and the webs read apart.
+   The space below belongs to the bar, so the loading cards and the messages sit where the webs will. */
+.mosaic-filter-bar {
+  padding-block: 65px 40px;
+}
+
+/* Phones keep every pixel for the webs. */
+@media (max-width: 760px) {
+  .mosaic-filter-bar {
+    padding-block: 0;
+  }
+}
+
 .search-sentence {
   display: flex;
   flex-wrap: wrap;

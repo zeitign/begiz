@@ -148,7 +148,7 @@ async function saveDroppedPosition(event: DraggableEvent) {
 
 <template>
   <main class="page wide stack">
-    <div class="filter-bar">
+    <div class="filter-bar mosaic-filter-bar">
       <div class="search-sentence">
         <label for="mosaic-search" class="search-sentence-text">I'm gonna search</label>
         <div class="search-box">
