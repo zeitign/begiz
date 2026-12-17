@@ -15,7 +15,7 @@ defineEmits<{ newCategory: [] }>()
         </ol>
       </div>
       <RouterLink :to="{ name: 'vault-import' }" class="vault-start-action primary">
-        Import bookmarks <span class="vault-start-action-arrow" aria-hidden="true">→</span>
+        <span class="vault-start-action-label">Import bookmarks</span> <span class="vault-start-action-arrow" aria-hidden="true">→</span>
       </RouterLink>
     </div>
 
@@ -26,7 +26,7 @@ defineEmits<{ newCategory: [] }>()
         <p class="vault-start-text">Name your first category, then keep links in it with Save web.</p>
       </div>
       <button type="button" class="vault-start-action" @click="$emit('newCategory')">
-        New category <span class="vault-start-action-arrow" aria-hidden="true">→</span>
+        <span class="vault-start-action-label">New category</span> <span class="vault-start-action-arrow" aria-hidden="true">→</span>
       </button>
     </div>
   </section>
