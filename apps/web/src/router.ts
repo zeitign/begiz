@@ -5,6 +5,7 @@ import CollectionView from './views/CollectionView.vue'
 import HomeView from './views/HomeView.vue'
 import LoginView from './views/LoginView.vue'
 import NewWebView from './views/NewWebView.vue'
+import TagsView from './views/TagsView.vue'
 import VaultNewLinkView from './views/VaultNewLinkView.vue'
 import WebDetailView from './views/WebDetailView.vue'
 
@@ -32,6 +33,7 @@ export const router = createRouter({
         { path: ':id', name: 'collection', component: CollectionView, props: true },
       ],
     },
+    { path: '/tags', name: 'tags', component: TagsView },
     // Loaded apart, so the mosaic never downloads the Vault and its icon font.
     { path: '/vault', name: 'vault', component: () => import('./views/VaultView.vue'), meta: { space: 'vault' } },
     { path: '/vault/new', name: 'vault-new', component: VaultNewLinkView, meta: { space: 'vault' } },
