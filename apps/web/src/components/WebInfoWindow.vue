@@ -15,6 +15,7 @@ import {
   type InfoWindow,
 } from '../lib/infoWindows'
 import FloatingWindow from './FloatingWindow.vue'
+import NotesText from './NotesText.vue'
 import WebThumb from './WebThumb.vue'
 
 const props = defineProps<{ infoWindow: InfoWindow }>()
@@ -210,7 +211,7 @@ function scrollToDetails() {
         <div class="web-info-text">
           <h2 class="web-info-title">{{ web.title }}</h2>
           <p class="web-info-url">{{ web.url }}</p>
-          <p v-if="web.notes" class="web-info-notes">{{ web.notes }}</p>
+          <NotesText v-if="web.notes" class="web-info-notes" :notes="web.notes" />
         </div>
         <div class="web-info-footer">
           <div class="web-info-tags">

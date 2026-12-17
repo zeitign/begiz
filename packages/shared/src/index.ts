@@ -13,7 +13,8 @@ const tagList = z
 
 const webUrl = z.url({ protocol: /^https?$/ }).max(2000)
 const webTitle = z.string().trim().min(1).max(200)
-const webNotes = z.string().max(5000)
+// HTML with paragraphs, bold, italic and underline: the limit leaves room for the markup.
+const webNotes = z.string().max(20000)
 const collectionIds = z.array(z.uuid()).max(100)
 
 export const webCreate = z.object({
@@ -57,6 +58,9 @@ export const webListQuery = z.object({
 })
 
 /** Moves a web in the custom order right after another one, or to the very start when null. */
+/** A page whose own image (og:image) is shown before the web is saved. */
+export const pageImageQuery = z.object({ url: webUrl })
+
 export const webPositionUpdate = z.object({
   afterWebId: z.uuid().nullable(),
 })

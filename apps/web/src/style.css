@@ -922,11 +922,6 @@ fieldset {
   color: var(--color-background);
 }
 
-.check {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-}
 
 .field-label {
   font-size: 10px;
@@ -1800,21 +1795,8 @@ fieldset {
   text-transform: uppercase;
 }
 
-.dropzone {
-  border: 1px dashed var(--color-border);
-  padding: 16px;
-  text-align: center;
-}
 
-.dropzone.dragging {
-  border-style: solid;
-}
 
-.detail-image {
-  border: 1px solid var(--color-border);
-  max-height: 80vh;
-  overflow: auto;
-}
 
 .window {
   position: fixed;
@@ -2006,10 +1988,6 @@ fieldset {
 .web-info-url {
   color: var(--color-muted);
   font-size: 13px;
-}
-
-.web-info-notes {
-  white-space: pre-line;
 }
 
 .web-info-footer {
@@ -4746,6 +4724,553 @@ button.vault-list-link-title {
   .save-link-input {
     width: 100%;
   }
+}
+
+/* Save web and the edit page (WebWriteForm.vue), written like a post on the 12-column grid: the writing in
+   columns 2–7, column 8 left empty between them, and the filing sheet in 9–11. Columns 1 and 12 stay
+   empty too, so the whole page sits centred. */
+.write-web {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* The sheet also spans the last, flexible row: being taller than the writing, it would otherwise
+     spread the writing's rows apart. */
+  grid-template-rows: repeat(3, auto) 1fr;
+  column-gap: 24px;
+  row-gap: 32px;
+  align-items: start;
+  padding: 68px 0 64px;
+}
+
+.write-web-link-row,
+.write-web-title,
+.write-web-text {
+  grid-column: 2 / 8;
+}
+
+.write-web-link-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+/* The writing has no boxes, only the caret; the link alone keeps a line under it. */
+.write-web-link,
+.write-web-title,
+.write-web-text {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  outline: none;
+  resize: none;
+}
+
+.write-web-link {
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.write-web-link:focus {
+  padding-bottom: 6px;
+  border-bottom-width: 2px;
+}
+
+.write-web-title {
+  /* The textarea grows with a title that wraps; the glyphs' overhang must not bring a scrollbar. */
+  field-sizing: content;
+  overflow: hidden;
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 56px;
+  letter-spacing: -0.045em;
+}
+
+.write-web-text {
+  font-size: 18px;
+  line-height: 32px;
+}
+
+/* The whole empty space below the title takes the caret. */
+.write-web-text .notes-editor-text {
+  min-height: 384px;
+}
+
+.write-web-link::placeholder,
+.write-web-title::placeholder {
+  color: var(--color-muted);
+}
+
+/* The Vault's Save link sheet, smaller to fit the margin. */
+.write-web-sheet {
+  grid-column: 9 / 12;
+  grid-row: 1 / -1;
+}
+
+.write-web-sheet .save-link-section {
+  padding: 0 24px;
+}
+
+.write-web-sheet .save-link-label {
+  grid-template-columns: 32px 1fr;
+}
+
+.write-web-sheet .save-link-indented {
+  margin-left: 32px;
+}
+
+.write-web-optional {
+  margin-left: 8px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.write-web-foot {
+  margin-top: 8px;
+}
+
+/* Save sits at the right end of the foot; on the edit page Delete web and Save changes share it in halves. */
+.write-web-foot .save-link-save {
+  margin-left: auto;
+  padding: 0 24px;
+}
+
+.write-web-foot .write-web-foot-half {
+  flex: 1;
+  justify-content: center;
+  margin-left: 0;
+}
+
+/* Two halves of a narrow sheet: tighter letters, so each label stays on one line. */
+.write-web-foot .write-web-foot-half,
+.write-web-foot .write-web-delete {
+  gap: 8px;
+  padding: 0 12px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.write-web-error {
+  margin: 0;
+  padding: 0 24px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.write-web-open {
+  flex: none;
+  margin-bottom: 7px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 24px;
+  text-decoration: none;
+}
+
+/* Delete web fills the left half of the foot, in the sheet's rounded corner; it asks before it deletes. */
+.write-web-delete {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: none;
+  border-bottom-left-radius: 23px;
+  background: none;
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Inverted on hover it would merge with Save changes beside it: a line in the background colour parts them. */
+.write-web-delete:not(:disabled):hover,
+.write-web-delete:focus-visible {
+  box-shadow: inset -1px 0 0 var(--color-background);
+}
+
+.write-web-delete svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.write-web-open:hover,
+.write-web-open:focus-visible,
+.write-web-delete:not(:disabled):hover,
+.write-web-delete:focus-visible {
+  outline: none;
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+.write-web-image {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.write-web-image-note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.write-web-image-actions {
+  display: flex;
+  gap: 16px;
+}
+
+/* Loading the page's image is a choice, so it is a real button: a small outlined pill. */
+.write-web-load {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: none;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.write-web-load:not(:disabled):hover,
+.write-web-load:focus-visible {
+  outline: none;
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+/* A thumbnail that opens the image big (ImageThumb.vue). */
+.image-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  background: none;
+  cursor: zoom-in;
+}
+
+.image-thumb img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  object-position: top;
+}
+
+.image-thumb-enlarge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-background);
+}
+
+.image-thumb-enlarge svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.image-thumb:hover .image-thumb-enlarge,
+.image-thumb:focus-visible .image-thumb-enlarge {
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+.image-thumb:focus-visible {
+  outline: 2px solid var(--color-border);
+  outline-offset: 2px;
+}
+
+/* The well to paste, drop or choose a screenshot (ImagePicker.vue). */
+.image-picker {
+  width: 100%;
+  padding: 16px;
+  border: 1px dashed var(--color-border);
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.image-picker.dragging {
+  border-style: solid;
+}
+
+.image-picker strong {
+  color: var(--color-text);
+}
+
+.image-picker-choose {
+  position: relative;
+  display: inline;
+  color: var(--color-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.image-picker-choose:hover,
+.image-picker-choose:focus-within {
+  background: var(--color-text);
+  color: var(--color-background);
+  text-decoration: none;
+}
+
+/* The file input stays focusable for the keyboard; its label is what shows. */
+.image-picker-choose input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* The image big (ImageWindow.vue): as wide as the window, scrolling when it is taller. */
+.image-window .window-body {
+  overflow: auto;
+}
+
+.image-window-picture {
+  width: 100%;
+}
+
+
+
+/* Fields in the sheet: a line to type on, words to pick, and square (or round) marks to tick. */
+.sheet-line-input {
+  width: 100%;
+  padding: 0 0 7px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  font-size: 14px;
+  line-height: 24px;
+  outline: none;
+}
+
+.sheet-line-input:focus {
+  padding-bottom: 6px;
+  border-bottom-width: 2px;
+}
+
+.sheet-line-input::placeholder {
+  color: var(--color-muted);
+}
+
+.tag-field,
+.collection-checklist {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tag-field-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+
+.tag-field-word,
+.sheet-mark,
+.sheet-quiet {
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: start;
+}
+
+.tag-field-word {
+  padding: 0 4px;
+  font-weight: 800;
+  line-height: 24px;
+}
+
+.sheet-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 24px;
+}
+
+.sheet-mark-box {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--color-border);
+}
+
+.sheet-mark.round .sheet-mark-box {
+  border-radius: 50%;
+}
+
+.sheet-mark.picked {
+  font-weight: 800;
+}
+
+.sheet-mark.picked .sheet-mark-box {
+  background: var(--color-text);
+}
+
+.sheet-quiet {
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 24px;
+}
+
+.tag-field-word:hover,
+.tag-field-word:focus-visible,
+.sheet-mark:hover .sheet-mark-name,
+.sheet-mark:focus-visible .sheet-mark-name,
+.sheet-quiet:hover,
+.sheet-quiet:focus-visible {
+  outline: none;
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+/* With less width, the writing starts at the first column, keeping the empty column before the sheet,
+   which takes the last four. */
+@media (max-width: 1200px) {
+  .write-web-link-row,
+  .write-web-title,
+  .write-web-text {
+    grid-column: 1 / 8;
+  }
+
+  .write-web-sheet {
+    grid-column: 9 / -1;
+  }
+}
+
+/* One column, with the sheet after the text. */
+@media (max-width: 900px) {
+  .write-web {
+    grid-template-rows: none;
+    padding-top: 24px;
+  }
+
+  .write-web > * {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .write-web-title {
+    font-size: 40px;
+    line-height: 44px;
+  }
+
+  .write-web-sheet {
+    margin-top: 32px;
+  }
+}
+
+/* Notes with bold, italic and underline (NotesEditor.vue, NotesText.vue): one paragraph per line, like
+   the plain text they replace. */
+.notes-editor-text {
+  outline: none;
+}
+
+.notes-editor-text p,
+.notes-text p {
+  min-height: 1lh;
+  margin: 0;
+}
+
+.notes-editor-text u,
+.notes-text u {
+  text-underline-offset: 0.2em;
+}
+
+.notes-editor-text p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+/* The menu over the selected words: a small pill like the header's, with three round buttons and a
+   point towards the words; the formats the words already have are filled. */
+.notes-format-menu {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-background);
+}
+
+.notes-format-menu::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background);
+  rotate: 45deg;
+}
+
+.notes-format-button {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.notes-format-button:hover,
+.notes-format-button:focus-visible,
+.notes-format-button.on {
+  outline: none;
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+.notes-format-button.bold {
+  font-weight: 800;
+}
+
+.notes-format-button.italic {
+  font-style: italic;
+}
+
+.notes-format-button.underline {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* Vault desk (VaultDesk.vue): the whole branch in rows on the list's grid, with the places to move to
